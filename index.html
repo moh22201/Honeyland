@@ -287,8 +287,6 @@ const CONFIG={
  depRange:{min:1000,max:50000,step:1000}, // deposit slider range (gold)
  devSimulateDeposit:true, // prototype only: pretends a GRAM deposit was confirmed (no real payment)
  honeyInvest:{min:1000,bonus:0.15}, // honey -> gold, minimum honey and bonus
- honeyPerUsd:1000, // 1,000 honey = $1 worth of GRAM at market price
- gramUsd:1.4, // PLACEHOLDER market price of 1 GRAM in USD - the backend must feed the live price at withdrawal time
  minWithdrawHoney:10000, withdrawFeePct:0.1, // minimum withdrawal (honey) and fee (%)
  payMethods:[{n:"GRAM",s:"TON",i:"gram"}], // UI only, not connected
  levels:[
@@ -369,7 +367,7 @@ async function watchAd(){if(S.adCount>=CONFIG.adTask.count||S.adNext>Date.now())
 function claimAds(){const a=CONFIG.adTask;if(S.adCount<a.count||S.adNext>Date.now())return;S.adCount=0;S.adNext=Date.now()+a.cooldownHours*H;S.coins+=a.reward;logTx('مكافأة مشاهدة الإعلانات',a.reward,'coin');rTop();rTasks();showReward(a.reward,'coin')}
 setInterval(()=>{if(S.tab!='tasks'||S.tsub!='tasks')return;const w=S.adNext-Date.now(),e=$('#adw');if(e){if(w>0)e.textContent=hms(w);else rTasks()}},1000);
 const TXI={honey:()=>jar,coin:()=>coin,bee:()=>bee(1)};
-const PAYI={usdt:'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#26a17b" stroke="#12664d" stroke-width="2"/><path d="M11 12h18v4h-7v3c5 .3 8 1.3 8 2.6s-3 2.3-8 2.6V31h-4v-6.8c-5-.3-8-1.3-8-2.6s3-2.3 8-2.6v-3h-7z" fill="#fff"/></svg>',gram:'<svg viewBox="0 0 40 40"><path d="M6 10q14-6 28 0L20 35z" fill="#2aa7ff" stroke="#0b5fb0" stroke-width="2.5" stroke-linejoin="round"/><path d="M20 12v23M8 12l12 13 12-13" stroke="#fff" stroke-width="2" fill="none"/></svg>'};
+const PAYI={gram:'<svg viewBox="0 0 40 40"><path d="M6 10q14-6 28 0L20 35z" fill="#2aa7ff" stroke="#0b5fb0" stroke-width="2.5" stroke-linejoin="round"/><path d="M20 12v23M8 12l12 13 12-13" stroke="#fff" stroke-width="2" fill="none"/></svg>'};
 const PILE=`<svg class="pile" viewBox="0 0 90 80">${[0,1,2].map(i=>{const y=52-i*12;return `<path d="M8 ${y}v10c0 5 13 8 28 8s28-3 28-8V${y}z" fill="#e0970d" stroke="#8a5a0a" stroke-width="2"/><ellipse cx="36" cy="${y}" rx="28" ry="9" fill="#ffd34d" stroke="#8a5a0a" stroke-width="2"/>`}).join('')}<g transform="translate(62 26) rotate(-14)"><ellipse rx="20" ry="20" fill="#ffd34d" stroke="#8a5a0a" stroke-width="2"/><ellipse rx="13" ry="13" fill="none" stroke="#e0970d" stroke-width="3"/><ellipse rx="4.5" ry="6.5" fill="#fff0a8" stroke="#e0970d" stroke-width="2"/></g></svg>`;
 function wTop(t,sub,back){return `<div class="wtop">${back?`<button class="back" onclick="S.wsub='main';rWallet()" aria-label="رجوع">›</button>`:''}<b>${t}</b><small>${sub}</small></div>`}
 function dset(v){v=Math.max(CONFIG.depRange.min,Math.min(CONFIG.depRange.max,v));S.depAmt=v;$('#dv').textContent=fmt(v);$('#deq').textContent='= سيتم حساب مبلغ GRAM حسب السعر المباشر';$('#dr').value=v;$('#dgn').textContent=gainText(v);document.querySelectorAll('.pre').forEach(b=>b.classList.toggle('on',+b.dataset.v==v))}
@@ -414,8 +412,7 @@ async function depDo(base){
   showReward(gain,'coin',S.done.firstDep?null:{t:'استلام مكافأة أول إيداع',f:'claimDep()'});
  }catch(e){toast(e.message||'تعذر إكمال إيداع GRAM.')}
 }
-function gram(n){return (n/CONFIG.honeyPerUsd/CONFIG.gramUsd).toFixed(4)+' GRAM'}
-function gq(n){return '$'+(n/CONFIG.honeyPerUsd).toFixed(2)+' · '+gram(n)}
+function gq(n){return 'يُحتسب مبلغ GRAM بالسعر المباشر عند الطلب'}
 const PILEJ=jar.replace('<svg ','<svg class="pile" ');
 let tonConnectUI=null,tonWallet=null,tonInvoiceBusy=false;
 function getTonConnectUI(){
@@ -461,9 +458,7 @@ async function sendTonInvoice(type,amount){
    :await cloudCall('financial-transactions',{action:'create_wallet_activation_invoice',initData,walletAddress:wallet.account.address});
   if(invoice.alreadyVerified)return{alreadyVerified:true};
   if(!invoice.invoiceId||!invoice.destinationAddress||!invoice.amountNano)throw new Error('لم يتم إنشاء فاتورة TON صحيحة.');
-  const recipient=window.TON_CONNECT_UI.toUserFriendlyAddress
-   ?window.TON_CONNECT_UI.toUserFriendlyAddress(invoice.destinationAddress)
-   :invoice.destinationAddress;
+  const recipient=invoice.destinationAddress;
   await ui.sendTransaction({validUntil:Math.floor(Date.now()/1000)+600,network:'-239',messages:[{address:recipient,amount:String(invoice.amountNano)}]});
   toast(type==='deposit'
    ?'تم إرسال GRAM. ننتظر تأكيد شبكة TON قبل إضافة الذهب.'
@@ -629,7 +624,7 @@ async function loadAdminPanel(force){
     ?`<button class="hk-admin-primary" onclick="adminDecision('approve','${id}')">${adminWord('قبول ومتابعة التحويل','Approve & process','Approuver et traiter')}</button><button class="hk-admin-danger" onclick="adminDecision('reject','${id}')">${adminWord('رفض الطلب','Reject','Refuser')}</button>`
     :`<button class="hk-admin-primary" onclick="adminDecision('paid','${id}')">${adminWord('تأكيد التحويل بعد إرساله','Mark paid after sending','Confirmer après transfert')}</button><button class="hk-admin-danger" onclick="adminDecision('reject','${id}')">${adminWord('رفض وإرجاع الرصيد','Reject & refund','Refuser et rembourser')}</button>`;
    return `<article class="hk-admin-request"><div class="hk-admin-request-top"><b>${adminEsc(who)}</b><span>${status}</span></div>
-    <div class="hk-admin-details"><span>${adminWord('المبلغ','Amount','Montant')}: <b>${adminMoney(x.amount)} ${adminEsc(x.currency||'GRAM')}</b></span><span>${adminWord('العسل المطلوب','Honey requested','Miel demandé')}: <b>${adminMoney(x.honey_amount)}</b></span><span>${adminWord('السعر وقت الطلب','Price at request','Prix à la demande')}: <b>${adminMoney(x.gram_price_usd)} GRAM</b></span><span>${adminWord('تاريخ الطلب','Requested','Date')}: ${adminEsc(date)}</span></div>
+    <div class="hk-admin-details"><span>${adminWord('المبلغ','Amount','Montant')}: <b>${adminMoney(x.amount)} ${adminEsc(x.currency||'GRAM')}</b></span><span>${adminWord('العسل المطلوب','Honey requested','Miel demandé')}: <b>${adminMoney(x.honey_amount)}</b></span><span>${adminWord('الشبكة','Network','Réseau')}: <b>TON</b></span><span>${adminWord('تاريخ الطلب','Requested','Date')}: ${adminEsc(date)}</span></div>
     <div class="hk-admin-address"><small>${adminWord('عنوان محفظة اللاعب','Player wallet address','Adresse du portefeuille')}</small><code>${address}</code></div>
     <div class="hk-admin-actions">${actions}</div></article>`;
   }).join('');
