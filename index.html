@@ -271,6 +271,7 @@ html[dir=ltr] .hk-admin{text-align:left}
  <div class="toast" id="toast"></div>
  <div class="modal" id="adm"><div class="box"><h2 id="adh">إعلان مكافأة</h2><p id="adp">مكان تكامل مزوّد الإعلانات (تجريبي)</p><div class="cd" id="adcd">3</div></div></div>
 </div>
+<script src="https://unpkg.com/@tonconnect/ui@latest/dist/tonconnect-ui.min.js"></script>
 <script>
 /* ===== CONFIG: edit economics here only (null = not defined yet) ===== */
 const CONFIG={
@@ -371,7 +372,7 @@ const TXI={honey:()=>jar,coin:()=>coin,bee:()=>bee(1)};
 const PAYI={usdt:'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#26a17b" stroke="#12664d" stroke-width="2"/><path d="M11 12h18v4h-7v3c5 .3 8 1.3 8 2.6s-3 2.3-8 2.6V31h-4v-6.8c-5-.3-8-1.3-8-2.6s3-2.3 8-2.6v-3h-7z" fill="#fff"/></svg>',gram:'<svg viewBox="0 0 40 40"><path d="M6 10q14-6 28 0L20 35z" fill="#2aa7ff" stroke="#0b5fb0" stroke-width="2.5" stroke-linejoin="round"/><path d="M20 12v23M8 12l12 13 12-13" stroke="#fff" stroke-width="2" fill="none"/></svg>'};
 const PILE=`<svg class="pile" viewBox="0 0 90 80">${[0,1,2].map(i=>{const y=52-i*12;return `<path d="M8 ${y}v10c0 5 13 8 28 8s28-3 28-8V${y}z" fill="#e0970d" stroke="#8a5a0a" stroke-width="2"/><ellipse cx="36" cy="${y}" rx="28" ry="9" fill="#ffd34d" stroke="#8a5a0a" stroke-width="2"/>`}).join('')}<g transform="translate(62 26) rotate(-14)"><ellipse rx="20" ry="20" fill="#ffd34d" stroke="#8a5a0a" stroke-width="2"/><ellipse rx="13" ry="13" fill="none" stroke="#e0970d" stroke-width="3"/><ellipse rx="4.5" ry="6.5" fill="#fff0a8" stroke="#e0970d" stroke-width="2"/></g></svg>`;
 function wTop(t,sub,back){return `<div class="wtop">${back?`<button class="back" onclick="S.wsub='main';rWallet()" aria-label="رجوع">›</button>`:''}<b>${t}</b><small>${sub}</small></div>`}
-function dset(v){v=Math.max(CONFIG.depRange.min,Math.min(CONFIG.depRange.max,v));S.depAmt=v;$('#dv').textContent=fmt(v);$('#deq').textContent='= '+usd(v/CONFIG.coinsPerUsd);$('#dr').value=v;$('#dgn').textContent=gainText(v);document.querySelectorAll('.pre').forEach(b=>b.classList.toggle('on',+b.dataset.v==v))}
+function dset(v){v=Math.max(CONFIG.depRange.min,Math.min(CONFIG.depRange.max,v));S.depAmt=v;$('#dv').textContent=fmt(v);$('#deq').textContent='= سيتم حساب مبلغ GRAM حسب السعر المباشر';$('#dr').value=v;$('#dgn').textContent=gainText(v);document.querySelectorAll('.pre').forEach(b=>b.classList.toggle('on',+b.dataset.v==v))}
 function wset(v,typing){v=Math.max(0,Math.min(S.honey,v||0));S.wdAmt=v;$('#ws').textContent=fmt(v);const w=wcalc(v);$('#wf').textContent=+w.fee.toFixed(2)+' عسل';$('#wt').textContent=gq(w.net);if(!typing)$('#wi').value=v||''}
 function cvGold(v){return Math.floor(v*(1+CONFIG.honeyInvest.bonus))}
 function cvset(v){const c=CONFIG.honeyInvest;v=Math.max(c.min,Math.min(Math.floor(S.honey),Math.floor(v)||c.min));S.cvAmt=v;$('#cvv').textContent=fmt(v);$('#cvg').textContent=fmt(cvGold(v));$('#cvr').value=v}
@@ -401,15 +402,86 @@ function gainText(v){return offerActive()?'ستحصل على '+fmt(v*CONFIG.doub
 function showOffer(){const o=CONFIG.doubleOffer;if(!offerActive())return refreshOffer();const left=Math.max(0,o.maxPlayers-S.offerPlayers);
  $('#om').innerHTML=`<div class="rwbox ob"><button class="xb" onclick="$('#om').classList.remove('on')" aria-label="Close">×</button><div class="obh"><b class="x2">×2</b><div><h3>عرض ×2</h3><small>كل إيداع يمنحك ضعف الذهب</small></div></div><div class="eq" style="color:#c9500a;font-weight:800">لأول ${o.maxPlayers} لاعب فقط</div><div class="bar"><i style="width:${S.offerPlayers/o.maxPlayers*100}%"></i></div><div class="cts" style="margin-bottom:8px">المقاعد المتبقية: ${fmt(left)} من ${fmt(o.maxPlayers)}</div><div class="ol">${CONFIG.depositPresets.map(g=>`<div class="or"><div class="og">${coin}<div><s>${fmt(g)}</s><b>${fmt(g*o.mult)}</b></div></div><button class="btn m" onclick="offerGo(${g})">${usd(g/CONFIG.coinsPerUsd)}</button></div>`).join('')}</div></div>`;$('#om').classList.add('on')}
 function offerGo(g){$('#om').classList.remove('on');S.depAmt=Math.max(CONFIG.depRange.min,Math.min(CONFIG.depRange.max,g));S.wsub='dep';go('wallet')}
-async function depDo(base){const r=await Backend.deposit(base);if(!r.confirmed)return na();
- const act=offerActive(),gain=act?base*CONFIG.doubleOffer.mult:base;S.coins+=gain;S.deposited=1;if(act&&!S.offerCounted){S.offerCounted=1;S.offerPlayers++}
- logTx(act?'إيداع ×2':'إيداع',gain,'coin');rTop();refreshOffer();rWallet();showReward(gain,'coin',S.done.firstDep?null:{t:'استلام مكافأة أول إيداع',f:'claimDep()'})}
+async function depDo(base){
+ try{
+  const result=await sendTonInvoice('deposit',base);
+  if(result.status!=='confirmed'){toast('تم إرسال طلب الدفع، لكن لم يصل تأكيد TON بعد. لم تتم إضافة الذهب حتى الآن.');return}
+  const gain=Number(result.goldCredited)||0;
+  if(gain<=0)throw new Error('تم تأكيد التحويل لكن لم تُرجع الخدمة رصيد الذهب. تواصل مع الإدارة قبل إعادة الدفع.');
+  S.coins+=gain;S.deposited=1;
+  if(result.newCampaignParticipant){S.offerCounted=1;S.offerPlayers=Math.max(Number(S.offerPlayers)||0,1)}
+  logTx('إيداع GRAM عبر TON',gain,'coin');save();rTop();refreshOffer();rWallet();
+  showReward(gain,'coin',S.done.firstDep?null:{t:'استلام مكافأة أول إيداع',f:'claimDep()'});
+ }catch(e){toast(e.message||'تعذر إكمال إيداع GRAM.')}
+}
 function gram(n){return (n/CONFIG.honeyPerUsd/CONFIG.gramUsd).toFixed(4)+' GRAM'}
 function gq(n){return '$'+(n/CONFIG.honeyPerUsd).toFixed(2)+' · '+gram(n)}
 const PILEJ=jar.replace('<svg ','<svg class="pile" ');
-function walletVerify(){toast(T('تأكيد المحفظة يتطلب ربط دفع GRAM أولاً'))}
+let tonConnectUI=null,tonWallet=null,tonInvoiceBusy=false;
+function getTonConnectUI(){
+ if(!window.TON_CONNECT_UI||!window.TON_CONNECT_UI.TonConnectUI)throw new Error('TON Connect لم يتم تحميله. أعد فتح اللعبة وحاول مجدداً.');
+ if(!tonConnectUI){
+  tonConnectUI=new window.TON_CONNECT_UI.TonConnectUI({manifestUrl:'https://moh22201.github.io/Honeyland/tonconnect-manifest.json'});
+  tonConnectUI.onStatusChange(wallet=>{tonWallet=wallet||null});
+ }
+ return tonConnectUI;
+}
+async function ensureTonWallet(){
+ const ui=getTonConnectUI();
+ if(ui.wallet){tonWallet=ui.wallet;return ui.wallet}
+ return await new Promise((resolve,reject)=>{
+  let unsubscribe=null,finished=false;
+  const timer=setTimeout(()=>{if(finished)return;finished=true;if(unsubscribe)unsubscribe();reject(new Error('لم يتم ربط المحفظة. حاول مرة أخرى.'))},120000);
+  unsubscribe=ui.onStatusChange(wallet=>{
+   if(wallet&&!finished){finished=true;clearTimeout(timer);if(unsubscribe)unsubscribe();tonWallet=wallet;resolve(wallet)}
+  });
+  try{ui.openModal()}catch(e){clearTimeout(timer);finished=true;if(unsubscribe)unsubscribe();reject(e)}
+ });
+}
+async function waitTonInvoice(invoiceId){
+ let last=null;
+ for(let i=0;i<9;i++){
+  await new Promise(resolve=>setTimeout(resolve,12000));
+  last=await cloudCall('financial-transactions',{action:'verify_wallet_payment',initData:window.Telegram?.WebApp?.initData||'',invoiceId});
+  if(last.status==='confirmed')return last;
+  if(last.status==='expired'||last.status==='rejected')throw new Error('انتهت صلاحية فاتورة الدفع أو رُفضت.');
+ }
+ return last||{status:'pending'};
+}
+async function sendTonInvoice(type,amount){
+ if(tonInvoiceBusy)throw new Error('هناك عملية دفع قيد التنفيذ بالفعل.');
+ if(!cloudReady||!telegramPlayer)throw new Error('انتظر اكتمال تسجيل الدخول إلى Telegram ثم حاول مجدداً.');
+ tonInvoiceBusy=true;
+ try{
+  const ui=getTonConnectUI(),wallet=await ensureTonWallet();
+  if(String(wallet.account.chain)!=='-239')throw new Error('اختر محفظة TON على الشبكة الرئيسية Mainnet.');
+  const initData=window.Telegram?.WebApp?.initData||'';
+  const invoice=type==='deposit'
+   ?await cloudCall('financial-transactions',{action:'create_wallet_deposit_invoice',initData,goldAmount:amount,walletAddress:wallet.account.address})
+   :await cloudCall('financial-transactions',{action:'create_wallet_activation_invoice',initData,walletAddress:wallet.account.address});
+  if(invoice.alreadyVerified)return{alreadyVerified:true};
+  if(!invoice.invoiceId||!invoice.destinationAddress||!invoice.amountNano)throw new Error('لم يتم إنشاء فاتورة TON صحيحة.');
+  const recipient=window.TON_CONNECT_UI.toUserFriendlyAddress
+   ?window.TON_CONNECT_UI.toUserFriendlyAddress(invoice.destinationAddress)
+   :invoice.destinationAddress;
+  await ui.sendTransaction({validUntil:Math.floor(Date.now()/1000)+600,network:'-239',messages:[{address:recipient,amount:String(invoice.amountNano)}]});
+  toast(type==='deposit'
+   ?'تم إرسال GRAM. ننتظر تأكيد شبكة TON قبل إضافة الذهب.'
+   :'تم إرسال 0.5 GRAM. ننتظر تأكيد شبكة TON لتفعيل المحفظة.');
+  const result=await waitTonInvoice(invoice.invoiceId);
+  return {...result,invoice};
+ }finally{tonInvoiceBusy=false}
+}
+async function walletVerify(){
+ try{
+  const result=await sendTonInvoice('activation');
+  if(result.alreadyVerified){toast('محفظتك مؤكدة بالفعل.');return}
+  if(result.status==='confirmed'&&result.walletVerified){toast('تم تأكيد محفظة TON بنجاح.');S.verified={...(S.verified||{}),wallet:1};save();rWallet();return}
+  toast('تم إرسال 0.5 GRAM، وما زال تأكيد الشبكة قيد الانتظار. افتح المحفظة لاحقاً للتحقق من الحالة.');
+ }catch(e){toast(e.message||'تعذر إكمال تأكيد المحفظة.')}
+}
 function rWallet(){const eq=gq;let h;
- if(S.wsub=='dep'){const v=S.depAmt;h=wTop('إيداع','اختر طريقة الدفع',1)+`<div class="fcard"><h3>كم عملة تريد؟</h3><div class="abox"><small>عملات</small><b id="dv">${fmt(v)}</b>${coin}</div><b id="deq" class="disp" style="color:#2e7d32;font-size:24px">= ${usd(v/CONFIG.coinsPerUsd)}</b><div class="eq" id="dgn" style="color:#c9500a;font-weight:800">${gainText(v)}</div><div class="qty"><button onclick="dset(S.depAmt-CONFIG.depRange.step)">−</button><input type="range" id="dr" min="${CONFIG.depRange.min}" max="${CONFIG.depRange.max}" step="${CONFIG.depRange.step}" value="${v}" oninput="dset(+this.value)"><button onclick="dset(S.depAmt+CONFIG.depRange.step)">+</button></div><div class="pre-g">${CONFIG.depositPresets.map(x=>`<button class="pre ${x==v?'on':''}" data-v="${x}" onclick="dset(${x})">${coin}${x>=100000?x/1000+'K':fmt(x)}</button>`).join('')}</div></div><h3 class="sec">الدفع عبر</h3>${CONFIG.payMethods.map(m=>`<button class="mth" onclick="depDo(S.depAmt)">${PAYI[m.i]}<div><b>${m.n}</b><span>${m.s}</span></div><i>‹</i></button>`).join('')}`}
+ if(S.wsub=='dep'){const v=S.depAmt;h=wTop('إيداع','اختر طريقة الدفع',1)+`<div class="fcard"><h3>كم عملة تريد؟</h3><div class="abox"><small>عملات</small><b id="dv">${fmt(v)}</b>${coin}</div><b id="deq" class="disp" style="color:#2e7d32;font-size:15px">= سيتم حساب مبلغ GRAM حسب السعر المباشر</b><div class="eq" id="dgn" style="color:#c9500a;font-weight:800">${gainText(v)}</div><div class="qty"><button onclick="dset(S.depAmt-CONFIG.depRange.step)">−</button><input type="range" id="dr" min="${CONFIG.depRange.min}" max="${CONFIG.depRange.max}" step="${CONFIG.depRange.step}" value="${v}" oninput="dset(+this.value)"><button onclick="dset(S.depAmt+CONFIG.depRange.step)">+</button></div><div class="pre-g">${CONFIG.depositPresets.map(x=>`<button class="pre ${x==v?'on':''}" data-v="${x}" onclick="dset(${x})">${coin}${x>=100000?x/1000+'K':fmt(x)}</button>`).join('')}</div></div><h3 class="sec">الدفع عبر TON Connect</h3>${CONFIG.payMethods.map(m=>`<button class="mth" onclick="depDo(S.depAmt)">${PAYI[m.i]}<div><b>${m.n}</b><span>${m.s}</span></div><i>‹</i></button>`).join('')}`}
  else if(S.wsub=='wd'){const v=S.wdAmt;h=wTop('سحب','تفاصيل السحب',1)+`<div class="bcard b"><small>رصيد العسل القابل للسحب</small><div class="bal" style="justify-content:flex-start">${jar}<b>${fmt(S.honey)}</b></div><div class="eq">≈ ${eq(S.honey)} · ${fmt(CONFIG.honeyPerUsd)} عسل = 1 دولار</div><div class="eq">الحد الأدنى للسحب ${fmt(CONFIG.minWithdrawHoney)} عسل · الرسوم ${CONFIG.withdrawFeePct}%</div></div><div class="lab">عنوان محفظة TON</div><div class="inp"><input id="wa" placeholder="UQ..."><button class="paste" onclick="navigator.clipboard.readText().then(t=>$('#wa').value=t).catch(()=>toast('تعذّر اللصق'))">الصق</button></div><div class="lab">أدخل المبلغ</div><div class="inp">${jar}<input id="wi" type="number" inputmode="numeric" placeholder="0" value="${v||''}" oninput="wset(+this.value,1)"></div><div class="pre-g" style="grid-template-columns:repeat(4,1fr)">${[.25,.5,.75,1].map(f=>`<button class="pre" onclick="wset(Math.floor(S.honey*${f}))">${f==1?'الكل':f*100+'%'}</button>`).join('')}</div><div class="sum"><div><span>المبلغ (عسل)</span><b id="ws">${fmt(v)}</b></div><div><span>الرسوم (${CONFIG.withdrawFeePct}%)</span><b id="wf">${+wcalc(v).fee.toFixed(2)} عسل</b></div><div><span>ستستلم</span><b id="wt">${gq(wcalc(v).net)}</b></div></div><button class="big" onclick="wdDo()">طلب سحب</button>`}
  else if(S.wsub=='cv'){const c=CONFIG.honeyInvest,good=S.honey>=c.min,v=Math.max(c.min,Math.min(S.cvAmt||c.min,Math.floor(S.honey)||c.min)),bp=Math.round(c.bonus*100);S.cvAmt=v;
  h=wTop('استثمار العسل',`حوّل العسل إلى ذهب بزيادة ${bp}%`,1)+`<div class="fcard"><h3>كم عسل تريد استثماره؟</h3><div class="abox"><small>عسل</small><b id="cvv">${fmt(v)}</b>${jar}</div><div class="eq" style="color:#8a6a1a;margin-bottom:6px">رصيدك: ${fmt(S.honey)} عسل · الحد الأدنى ${fmt(c.min)}</div>${good?`<div class="qty"><button onclick="cvset(S.cvAmt-100)">−</button><input type="range" id="cvr" min="${c.min}" max="${Math.floor(S.honey)}" step="1" value="${v}" oninput="cvset(+this.value)"><button onclick="cvset(S.cvAmt+100)">+</button></div><div class="pre-g"><button class="pre" onclick="cvset(${c.min})">الأدنى</button><button class="pre" onclick="cvset(S.honey/2)">50%</button><button class="pre" onclick="cvset(S.honey)">الكل</button></div><div class="abox" style="background:#e9f6d8"><small>ستحصل على (+${bp}%)</small><b id="cvg">${fmt(cvGold(v))}</b>${coin}</div><button class="big" onclick="cvDo()">استثمر الآن</button>`:`<div class="empty">تحتاج ${fmt(c.min)} عسل على الأقل</div>`}</div>`}
