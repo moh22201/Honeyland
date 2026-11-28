@@ -33,6 +33,26 @@ nav button svg{width:34px;height:34px;transition:transform .2s;filter:drop-shado
 nav button.on{background:linear-gradient(#ffd45e,#f5a623);box-shadow:0 4px 0 var(--honey-d),inset 0 2px 0 rgba(255,255,255,.65);transform:translateY(-8px)}
 nav button.on svg{transform:scale(1.12)}
 button:active{transform:scale(.96)}
+/* referrals */
+.refhero{background:linear-gradient(135deg,#ffd45e,#f5a623);border:3px solid #c97a06;border-radius:24px;padding:16px;text-align:center;box-shadow:0 5px 0 rgba(120,70,0,.22);margin-bottom:12px}
+.refhero .reficon{width:64px;height:64px;border-radius:50%;margin:0 auto 8px;background:#fff8df;border:3px solid #fff;display:grid;place-items:center;box-shadow:0 3px 0 #c97a06}
+.refhero .reficon svg{width:40px;height:40px}
+.refhero h2{font-size:22px;color:#4a2c0f}
+.refhero p{font-size:13px;font-weight:700;margin:3px 0}
+.ref-link{display:flex;gap:6px;align-items:center;background:#fff;border:2px solid #f0d9a0;border-radius:16px;padding:8px;margin-top:10px}
+.ref-link code{flex:1;min-width:0;overflow-wrap:anywhere;text-align:left;direction:ltr;font-size:11px;color:#4a2c0f}
+.ref-copy{border:0;border-radius:12px;background:linear-gradient(#7ed957,#3fae3a);color:#fff;padding:9px 12px;font:800 13px Cairo;box-shadow:0 3px 0 #2e7d32;white-space:nowrap}
+.refstats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.refstat{background:linear-gradient(#fffdf4,#fff3d1);border:3px solid var(--line);border-radius:18px;padding:12px;text-align:center;box-shadow:0 4px 0 rgba(120,70,0,.16)}
+.refstat b{display:block;font:800 26px "Baloo Bhaijaan 2";color:#c97a06}
+.refstat small{font-weight:700;color:#8a6530}
+.ref-rule{display:flex;gap:10px;align-items:center;background:#fffaf0;border:2px solid var(--line);border-radius:16px;padding:10px;margin:7px 0;font-weight:700}
+.ref-rule b{margin-right:auto;color:#2e7d32;font:800 22px "Baloo Bhaijaan 2";white-space:nowrap}
+.ref-player{display:flex;align-items:center;gap:8px;padding:10px;border-bottom:1px solid var(--line)}
+.ref-player:last-child{border-bottom:0}
+.ref-player .rpname{flex:1;min-width:0;font-weight:800}
+.ref-player small{display:block;color:#9a7440;font-size:11px}
+.ref-player .rpamount{font:800 16px "Baloo Bhaijaan 2";color:#2e7d32;white-space:nowrap}
 /* garden */
 #s-home{overflow:hidden}
 .scene{position:absolute;inset:0;overflow:hidden;background:#9fdcff}
@@ -264,6 +284,7 @@ html[dir=ltr] .hk-admin{text-align:left}
   <section class="screen" id="s-tasks"></section>
   <section class="screen" id="s-wallet"></section>
   <section class="screen" id="s-profile"></section>
+  <section class="screen" id="s-referrals"></section>
  </main>
  <nav id="nav"></nav>
  <div class="rw" id="rw" onclick="if(event.target==this)this.classList.remove('on')"></div>
@@ -324,6 +345,7 @@ const giftI=`<svg width="24" height="24" viewBox="0 0 24 24"><rect x="3" y="9" w
 const NAV=[["home","الرئيسية",`<defs><linearGradient id="nh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#e8920b"/></linearGradient></defs><ellipse cx="16" cy="28" rx="12" ry="2.6" fill="#000" opacity=".15"/><path d="M5 26q-1-8 4-12 2-8 7-10 5 2 7 10 5 4 4 12z" fill="url(#nh)" stroke="#8d5524" stroke-width="2" stroke-linejoin="round"/><path d="M8 21q8 3 16 0M10 15q6 2.5 12 0" stroke="#b8741a" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M12 28v-4a4 4 0 0 1 8 0v4z" fill="#4a2c0f"/><path d="M12 9q4-3 8 0" stroke="#fff" stroke-width="1.6" fill="none" opacity=".7" stroke-linecap="round"/>`],
 ["shop","النحل",`<ellipse cx="16" cy="29" rx="9" ry="2" fill="#000" opacity=".15"/><image href="${IMG.bees[5]}" x="-1" y="-1" width="34" height="34"/>`],
 ["tasks","المهام",`<defs><linearGradient id="nt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#ffe9b0"/></linearGradient></defs><rect x="6" y="5" width="20" height="23" rx="4" fill="url(#nt)" stroke="#8d5524" stroke-width="2"/><rect x="11" y="2.5" width="10" height="6" rx="2.5" fill="#f5a623" stroke="#8d5524" stroke-width="2"/><path d="M10.5 15l2.5 2.5 4.5-4.5" stroke="#3fae3a" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 15h3M10.5 22h11" stroke="#c9a15a" stroke-width="2" stroke-linecap="round"/>`],
+["referrals","الإحالة",`<circle cx="16" cy="16" r="14" fill="#ffe27a" stroke="#8d5524" stroke-width="2"/><circle cx="11" cy="12" r="4" fill="#fff" stroke="#c97a06" stroke-width="1.5"/><circle cx="21" cy="12" r="4" fill="#fff" stroke="#c97a06" stroke-width="1.5"/><path d="M6 24q1-7 7-7t7 7M14 24q1-7 7-7t7 7" fill="#4caf50" stroke="#2e7d32" stroke-width="1.5"/><path d="M16 7l1.4 2.8 3.1.4-2.2 2.2.5 3.1-2.8-1.5-2.8 1.5.5-3.1-2.2-2.2 3.1-.4z" fill="#f5a623" stroke="#c97a06" stroke-width=".8"/>`],
 ["wallet","المحفظة",`<defs><linearGradient id="nw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8be26a"/><stop offset="1" stop-color="#2f9e3a"/></linearGradient><radialGradient id="nc" cx=".35" cy=".3"><stop offset="0" stop-color="#fff3a0"/><stop offset="1" stop-color="#f0a010"/></radialGradient></defs><circle cx="11" cy="8" r="5" fill="url(#nc)" stroke="#a8651a" stroke-width="1.6"/><rect x="3" y="10" width="26" height="18" rx="5" fill="url(#nw)" stroke="#1f6b2a" stroke-width="2"/><path d="M3 15h26" stroke="#1f6b2a" stroke-width="2"/><circle cx="23" cy="21.5" r="4" fill="url(#nc)" stroke="#a8651a" stroke-width="1.6"/>`]];
 /* ===== PRODUCTION (timestamp based, survives reload/tab sleep) ===== */
 const prod=id=>{const l=L(id),n=S.owned[id];if(!ok(l)||!n)return null;const t=S.last[id]??(S.last[id]=Date.now()),el=Date.now()-t,total=l.hours*H;
@@ -332,7 +354,7 @@ const hms=ms=>{const s=Math.ceil(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%36
 /* ===== RENDER ===== */
 function rTop(){try{save()}catch(e){}$('#top').innerHTML=`<div class="avatar" onclick="go('profile')">${bee(1,'')}<span class="lvb">${S.level}</span></div><span class="sp"></span><div class="chip">${jar}<span>${fmt(S.honey)}</span></div><div class="chip">${coin}<span>${fmt(S.coins)}</span></div><button class="giftbtn ${Date.now()>=S.giftAt?'rdy':''}" onclick="go('tasks');S.tsub='gift';rTasks()" aria-label="الهدية اليومية">${giftI}</button>`}
 function rNav(){$('#nav').innerHTML=NAV.map(([k,t,p])=>`<button class="${S.tab==k?'on':''}" onclick="go('${k}')" aria-label="${T(t)}"><svg viewBox="0 0 32 32">${p}</svg></button>`).join('')}
-function go(t){S.tab=t;document.querySelectorAll('.screen').forEach(e=>e.classList.toggle('on',e.id=='s-'+t));rNav();({home:rHome,shop:rShop,tasks:rTasks,wallet:rWallet,profile:rProfile})[t]()}
+function go(t){S.tab=t;document.querySelectorAll('.screen').forEach(e=>e.classList.toggle('on',e.id=='s-'+t));rNav();({home:rHome,shop:rShop,tasks:rTasks,wallet:rWallet,referrals:rReferral,profile:rProfile})[t]()}
 async function collect(){const p=prod(S.sel);if(!p)return;if(!p.ready)return toast('لم يتراكم عسل بعد، حاول بعد قليل');const q=prod(S.sel);if(!q||!q.ready)return;S.honey+=q.amt;S.stat.collected+=q.amt;S.last[S.sel]=Date.now();drops();logTx('جمع العسل',q.amt,'honey');rTop();rHome();showReward(q.amt)}
 function drops(){const a=$('#app');for(let i=0;i<9;i++){const d=document.createElement('div');d.className='drop';d.innerHTML=jar;d.style.cssText=`top:60%;right:${35+Math.random()*30}%;--dx:${-(Math.random()*160)}px;--dy:${-380-Math.random()*60}px;animation-delay:${i*.06}s`;a.appendChild(d);setTimeout(()=>d.remove(),1500)}}
 function rShop(){$('#s-shop').innerHTML=`<div class="pad"><h2 class="title">متجر النحل</h2>${CONFIG.levels.map(l=>{const o=S.owned[l.id],rem=CONFIG.maxPerLevel-o,q=Math.min(S.qty[l.id],Math.max(1,rem)),k=ok(l);
@@ -653,7 +675,51 @@ async function adminDecision(action,id){
  }catch(e){if(msg)msg.textContent=adminWord('لم ينجح الإجراء: ','Action failed: ','Échec de l’opération : ')+(e.message||'Error')}
 }
 
+/* ===== referrals ===== */
+function referralWord(a,e,f){return S.lang==='en'?e:S.lang==='fr'?f:a}
+function referralEsc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function referralLink(){const code=telegramPlayer?.referralCode||'';return code?'https://t.me/HoneyKingdomGameBot/honeykingdom?startapp=ref_'+encodeURIComponent(code):''}
+async function copyReferralLink(){
+ const link=referralLink();if(!link)return toast(referralWord('انتظر حتى يتم تحميل حسابك','Wait for your account to load','Attendez le chargement de votre compte'));
+ try{await navigator.clipboard.writeText(link);toast(referralWord('تم نسخ رابط الدعوة','Invitation link copied','Lien d’invitation copié'))}
+ catch(e){prompt(referralWord('انسخ رابط الدعوة','Copy your invitation link','Copiez votre lien d’invitation'),link)}
+}
+function renderReferral(){
+ const el=document.getElementById('s-referrals');if(!el)return;
+ const code=telegramPlayer?.referralCode||'',link=referralLink();
+ const list=Array.isArray(telegramPlayer?.referralStats)?telegramPlayer.referralStats:[];
+ const count=Number(telegramPlayer?.referralCount??list.length)||0;
+ const total=Number(telegramPlayer?.referralGoldEarned)||0;
+ const rows=list.map(p=>{
+  const date=p.joinedAt?new Date(p.joinedAt).toLocaleDateString():'';
+  const who=p.username?'@'+p.username:(p.firstName||'Player');
+  return '<div class="ref-player"><div class="rpname">'+referralEsc(who)+'<small>'+referralEsc(date)+'</small></div><div class="rpamount">+'+(Number(p.goldEarned)||0).toLocaleString()+' '+referralWord('ذهب','Gold','Or')+'</div></div>';
+ }).join('');
+ const icon='<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#ffe27a" stroke="#8d5524" stroke-width="2"/><circle cx="11" cy="12" r="4" fill="#fff" stroke="#c97a06" stroke-width="1.5"/><circle cx="21" cy="12" r="4" fill="#fff" stroke="#c97a06" stroke-width="1.5"/><path d="M6 24q1-7 7-7t7 7M14 24q1-7 7-7t7 7" fill="#4caf50" stroke="#2e7d32" stroke-width="1.5"/></svg>';
+ el.innerHTML='<div class="pad"><h2 class="title">'+referralWord('برنامج الإحالة','Referral program','Programme de parrainage')+'</h2>'+
+ '<div class="refhero"><div class="reficon">'+icon+'</div><h2>'+referralWord('ادعُ أصدقاءك واربح الذهب','Invite friends and earn gold','Invitez vos amis et gagnez de l’or')+'</h2><p>'+referralWord('شارك رابطك الخاص مع أصدقائك','Share your personal invitation link','Partagez votre lien personnel')+'</p>'+
+ '<div class="ref-link"><code>'+referralEsc(link||referralWord('جارٍ تحميل رابطك…','Loading your link…','Chargement du lien…'))+'</code><button class="ref-copy" onclick="copyReferralLink()">'+referralWord('نسخ','Copy','Copier')+'</button></div></div>'+
+ '<div class="refstats"><div class="refstat"><b>'+count.toLocaleString()+'</b><small>'+referralWord('المسجلون عبر رابطك','Joined through your link','Inscrits via votre lien')+'</small></div><div class="refstat"><b>'+total.toLocaleString()+'</b><small>'+referralWord('إجمالي الذهب المكتسب','Total gold earned','Total d’or gagné')+'</small></div></div>'+
+ '<div class="card"><h3 class="sec">'+referralWord('مكافآت الإحالة','Referral rewards','Récompenses de parrainage')+'</h3>'+
+ '<div class="ref-rule"><span>'+referralWord('عند تسجيل لاعب جديد عبر رابطك','When a new player registers through your link','À l’inscription d’un nouveau joueur via votre lien')+'</span><b>+10</b></div>'+
+ '<div class="ref-rule"><span>'+referralWord('عن كل إيداع مؤكد للاعب المدعو','For each confirmed deposit by an invited player','Pour chaque dépôt confirmé d’un joueur invité')+'</span><b>+100</b></div>'+
+ '<small style="display:block;text-align:center;color:#8a6530;font-weight:700">'+referralWord('المكافآت تذهب لصاحب رابط الدعوة فقط','Rewards go to the inviter only','Les récompenses reviennent uniquement au parrain')+'</small></div>'+
+ '<h3 class="sec">'+referralWord('اللاعبون الذين دعوتهم','Players you invited','Joueurs invités')+'</h3>'+
+ (rows?'<div class="txl">'+rows+'</div>':'<div class="empty">'+referralWord('لم يسجل أحد عبر رابطك بعد','No one has joined through your link yet','Personne n’a encore utilisé votre lien')+'</div>')+
+ '<button class="btn m" style="width:100%;margin-top:12px" onclick="refreshReferralData()">'+referralWord('تحديث الإحصائيات','Refresh statistics','Actualiser les statistiques')+'</button></div>';
+}
+async function refreshReferralData(){
+ const initData=window.Telegram?.WebApp?.initData||'';
+ if(!initData){renderReferral();return}
+ try{
+  const result=await cloudCall('telegram-auth',{initData});
+  if(result.player)telegramPlayer=result.player;
+  renderReferral();
+ }catch(error){toast(referralWord('تعذر تحديث الإحالات','Could not refresh referrals','Impossible d’actualiser les parrainages'))}
+}
+function rReferral(){renderReferral();refreshReferralData()}
 /* ===== player profile ===== */
+
 function rProfile(){let tot=0,day=0,acc=0;const isAdmin=String(telegramPlayer?.telegramId||'')==='7594685301';const playerLabel=telegramPlayer?.username?('@'+telegramPlayer.username):(telegramPlayer?.firstName||'');const lv=[1,2,3,4,5,6].filter(i=>S.owned[i]),top=lv.length?lv[lv.length-1]:1;
  const rows=lv.map(i=>{const l=L(i),n=S.owned[i],q=prod(i),d=Math.round(n*l.yield*24/l.hours);tot+=n;day+=d;acc+=q?q.amt:0;
   return `<div class="tx"><div class="ti">${bee(i)}</div><div class="tt"><b>${l.name}</b><small>المستوى ${i}</small></div><div class="ta">×${n}</div><div class="ta pos">+${fmt(d)}${jar}</div></div>`}).join('');
