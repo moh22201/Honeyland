@@ -244,6 +244,7 @@ body.night{--panel:#252e50;--ink:#fff1cf;--line:#4a5a94;--cream:#161c34}
 .fl{width:26px;height:26px}.fl svg,.fl img{width:100%;height:100%;object-fit:contain}.cfx{border-radius:2px}
 @keyframes fall{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:.9;transform:translate(var(--x),108vh) rotate(var(--r))}}
 </style>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
 <div id="app">
@@ -506,12 +507,56 @@ function rProfile(){let tot=0,day=0,acc=0;const lv=[1,2,3,4,5,6].filter(i=>S.own
  <h3 class="sec">نحلي</h3>${rows?`<div class="txl">${rows}</div>`:'<div class="empty">لا تملك نحلًا بعد</div>'}<h3 class="sec">الإعدادات</h3><div class="tools row">${toolsHTML()}</div><div class="eq" style="text-align:center;margin:10px 0;color:#8a6a1a;font-weight:700">الحفظ التلقائي: ${storageOK?'مفعّل':'غير متاح في هذا المتصفح'}</div></div>`;el.scrollTop=0}
 /* ===== persistence: localStorage in this browser (swap for Supabase later). Production is timestamp based, so it keeps running while the game is closed (capped at one cycle). ===== */
 const SAVE_KEY='bee-honey-game-v1',SAVE_FIELDS=['honey','coins','owned','last','sel','qty','giftAt','done','verified','log','adCount','depAmt','wdAmt','cvAmt','pmin','level','lang','night','stat','offerPlayers','offerCounted','promo','deposited','invested','adNext','seen'];let resetting=false;
-function save(){if(resetting)return;S.seen=Date.now();try{const o={};SAVE_FIELDS.forEach(k=>o[k]=S[k]);localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,s:o}))}catch(e){}}
+const CLOUD_URL='https://nmzlxockajdwwshugntl.supabase.co';
+const CLOUD_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5temx4b2NrYWpkd3dzaHVnbnRsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4MDA2NzMsImV4cCI6MjExMTM3NjY3M30.uydnkw5KA1Rb13QZmOYkzaNTnpNXOvRzyv6y_3T3_tw';
+let cloudReady=false,cloudBusy=false,cloudTimer=null,cloudLastPayload='';
+async function cloudCall(name,payload){
+ const response=await fetch(CLOUD_URL+'/functions/v1/'+name,{method:'POST',headers:{'Content-Type':'application/json','apikey':CLOUD_KEY,'Authorization':'Bearer '+CLOUD_KEY},body:JSON.stringify(payload)});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok||data.ok===false)throw new Error(data.error||('Cloud request failed: '+response.status));
+ return data;
+}
+function cloudSnapshot(){const out={};SAVE_FIELDS.forEach(k=>out[k]=S[k]);return out}
+function queueCloudSave(){
+ if(!cloudReady||cloudBusy||cloudTimer)return;
+ cloudTimer=setTimeout(async()=>{
+  cloudTimer=null;
+  if(!cloudReady||cloudBusy)return;
+  const snapshot=cloudSnapshot(),encoded=JSON.stringify(snapshot);
+  if(encoded===cloudLastPayload)return;
+  cloudBusy=true;
+  try{await cloudCall('game-save',{action:'save',initData:window.Telegram.WebApp.initData,save:snapshot});cloudLastPayload=encoded}
+  catch(error){console.warn('Honey Kingdom cloud save failed:',error)}
+  finally{cloudBusy=false}
+ },900);
+}
+async function cloudInit(){
+ const tg=window.Telegram&&window.Telegram.WebApp;
+ if(!tg||!tg.initData)return;
+ try{
+  tg.ready();if(typeof tg.expand==='function')tg.expand();
+  const auth=await cloudCall('telegram-auth',{initData:tg.initData});
+  if(!auth.player||!auth.player.id)throw new Error('Telegram player registration failed');
+  const remote=await cloudCall('game-save',{action:'load',initData:tg.initData});
+  const remoteSave=remote.save&&typeof remote.save==='object'&&!Array.isArray(remote.save)&&Object.keys(remote.save).length?remote.save:null;
+  const localSeen=Number(S.seen)||0,remoteTime=Date.parse(remote.updatedAt||'')||0;
+  if(remoteSave&&remoteTime>localSeen){
+   SAVE_FIELDS.forEach(k=>{if(Object.prototype.hasOwnProperty.call(remoteSave,k))S[k]=remoteSave[k]});
+  }
+  cloudLastPayload=JSON.stringify(remoteSave||{});
+  cloudReady=true;
+  save();
+  if(remoteSave&&remoteTime>localSeen){applyTheme();applyLang();rTop();go('home')}
+  console.info('Honey Kingdom Telegram account connected; cloud progress sync enabled.');
+ }catch(error){cloudReady=false;console.warn('Honey Kingdom cloud connection unavailable; local save remains active:',error)}
+}
+function save(){if(resetting)return;S.seen=Date.now();try{const o={};SAVE_FIELDS.forEach(k=>o[k]=S[k]);localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,s:o}))}catch(e){}if(cloudReady)queueCloudSave()}
 try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(d&&d.v==1)SAVE_FIELDS.forEach(k=>{if(d.s[k]!==undefined)S[k]=d.s[k]})}catch(e){}
 const AWAY=S.seen?Date.now()-S.seen:0;let storageOK=false;try{localStorage.setItem(SAVE_KEY+'-t','1');localStorage.removeItem(SAVE_KEY+'-t');storageOK=true}catch(e){}
 setInterval(save,2000);addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 function resetGame(b){if(!b.dataset.c){b.dataset.c=1;b.textContent=T('اضغط مرة أخرى للتأكيد');return}resetting=true;try{localStorage.removeItem(SAVE_KEY)}catch(e){}location.reload()}
 applyTheme();applyLang();rTop();go('home');
+cloudInit();
 setTimeout(()=>{const e=$('#splash');if(e){e.classList.add('out');setTimeout(()=>e.remove(),500)}},4500); // 5 s splash
 setTimeout(()=>{if(AWAY>60000){let a=0;[1,2,3,4,5,6].forEach(i=>{const q=prod(i);if(q)a+=q.amt});if(a>0)toast('أهلًا بعودتك! تراكم '+fmt(a)+' عسل أثناء غيابك')}},5300);
 </script>
