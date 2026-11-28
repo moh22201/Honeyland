@@ -447,7 +447,7 @@ async function depDo(base){
   S.coins+=gain;S.deposited=1;
   if(result.newCampaignParticipant){S.offerCounted=1;S.offerPlayers=Math.max(Number(S.offerPlayers)||0,1)}
   logTx('إيداع GRAM عبر TON',gain,'coin');save();rTop();refreshOffer();rWallet();
-  showReward(gain,'coin',S.done.firstDep?null:{t:'استلام مكافأة أول إيداع',f:'claimDep()'});
+  showReward(gain,'coin',firstDepositServerClaimed?null:{t:'استلام مكافأة أول إيداع',f:'claimDep()'});
  }catch(e){toast(e.message||'تعذر إكمال إيداع GRAM.')}
 }
 function gq(n){return 'يُحتسب مبلغ GRAM بالسعر المباشر عند الطلب'}
