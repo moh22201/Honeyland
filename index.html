@@ -303,7 +303,7 @@ const CONFIG={
  adTask:{count:10,reward:50,cooldownHours:2}, // watch N ads -> gold reward, then wait cooldownHours
  depositPresets:[1000,3000,5000,10000,25000,50000],
  doubleOffer:{on:true,maxPlayers:1000,mult:2,players:0}, // players = how many players already took the x2 offer (server value later)
- promo:{min:50,max:500,perDay:2,channel:'',devCodes:['HONEY50','BEE2026','GOLD500','QUEEN01','NECTAR7']}, // channel = Telegram codes-channel link; devCodes only for the prototype (server validates later)
+ promo:{min:50,max:500,perDay:2,channel:'https://t.me/Honeylandcodes',devCodes:['HONEY50','BEE2026','GOLD500','QUEEN01','NECTAR7']}, // channel = Telegram codes-channel link; devCodes only for the prototype (server validates later)
  firstDeposit:{reward:500}, investTask:{reward:200}, // investTask reward is a PLACEHOLDER
  depRange:{min:1000,max:50000,step:1000}, // deposit slider range (gold)
  devSimulateDeposit:true, // prototype only: pretends a GRAM deposit was confirmed (no real payment)
@@ -319,7 +319,7 @@ const CONFIG={
   {id:6,name:"النحلة الملكية",priceCoins:10000,hours:24,yield:2000}],
  tasks:[
   {id:"tg_group",title:"انضم إلى مجموعة تيليجرام",link:"",reward:500},   // link + reward: placeholders
-  {id:"tg_news",title:"انضم إلى قناة الأخبار",link:"",reward:500}],
+  {id:"tg_news",title:"انضم إلى قناة الأخبار",link:"https://t.me/Honeylandcodes",reward:500}],
  dailyGift:{min:10,max:200,everyHours:24}
 };
 const PAL=[["#ffd23f","#3b2506",""],["#ff9f1c","#3b2506","bow"],["#7bc74d","#2b3d12","leaf"],["#4cc9f0","#13304a","helm"],["#b388ff","#2a1450","cape"],["#ffcf33","#5a3a00","crown"]];
