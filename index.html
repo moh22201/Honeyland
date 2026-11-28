@@ -791,13 +791,15 @@ async function cloudInit(){
   const remote=await cloudCall('game-save',{action:'load',initData:tg.initData});
   const remoteSave=remote.save&&typeof remote.save==='object'&&!Array.isArray(remote.save)&&Object.keys(remote.save).length?remote.save:null;
   const localSeen=Number(S.seen)||0,remoteTime=Date.parse(remote.updatedAt||'')||0;
-  if(remoteSave&&remoteTime>localSeen){
+  if(remoteSave){
+   // Telegram cloud save is authoritative for this account; periodic local timestamps
+   // must not override server-side task resets.
    SAVE_FIELDS.forEach(k=>{if(Object.prototype.hasOwnProperty.call(remoteSave,k))S[k]=remoteSave[k]});
   }
   cloudLastPayload=JSON.stringify(remoteSave||{});
   cloudReady=true;
   save();
-  if(remoteSave&&remoteTime>localSeen){applyTheme();applyLang();rTop();go('home')}
+  if(remoteSave){applyTheme();applyLang();rTop();go('home')}
   console.info('Honey Kingdom Telegram account connected; cloud progress sync enabled.');
  }catch(error){cloudReady=false;console.warn('Honey Kingdom cloud connection unavailable; local save remains active:',error)}
 }
