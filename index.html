@@ -432,7 +432,7 @@ async function claimDep(){
   if(result.claimed){const reward=Number(result.reward)||CONFIG.firstDeposit.reward;logTx('مكافأة أول إيداع',reward,'coin');save();showReward(reward,'coin')}
   else toast('تم استلام مكافأة أول إيداع مسبقاً.');
  }catch(e){
-  if(/no_confirmed_gram_ton_deposit/i.test(e.message||'')){S.done.firstDep=false;firstDepositServerClaimed=false;save();rTasks()}
+  if(/no_confirmed_gram_ton_deposit/i.test(e.message||'')){S.done.firstDep=false;S.deposited=0;firstDepositServerClaimed=false;save();rTasks()}
   toast(e.message||'لا يوجد إيداع GRAM مؤكد مؤهل للمكافأة.')
  }
 }
