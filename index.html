@@ -790,7 +790,6 @@ async function cloudInit(){
   telegramPlayer=auth.player;
   const remote=await cloudCall('game-save',{action:'load',initData:tg.initData});
   const remoteSave=remote.save&&typeof remote.save==='object'&&!Array.isArray(remote.save)&&Object.keys(remote.save).length?remote.save:null;
-  const localSeen=Number(S.seen)||0,remoteTime=Date.parse(remote.updatedAt||'')||0;
   if(remoteSave){
    // Telegram cloud save is authoritative for this account; periodic local timestamps
    // must not override server-side task resets.
