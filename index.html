@@ -659,7 +659,7 @@ function trAttr(el,a){const key='i18n'+a[0].toUpperCase()+a.slice(1);if(!Object.
 function walk(n){if(n.nodeType==3)trText(n);else if(n.nodeType==1&&n.tagName!='SCRIPT'&&n.tagName!='STYLE'){['placeholder','aria-label','title'].forEach(a=>{if(n.hasAttribute(a)||Object.prototype.hasOwnProperty.call(n.dataset,'i18n'+a[0].toUpperCase()+a.slice(1)))trAttr(n,a)});n.childNodes.forEach(walk)}}
 new MutationObserver(ms=>{for(const m of ms){if(m.type=='characterData')trText(m.target);else m.addedNodes.forEach(walk)}}).observe(document.getElementById('app'),{childList:true,subtree:true,characterData:true});
 function applyLang(){const d=document.documentElement;d.lang=S.lang;d.dir=S.lang=='ar'?'rtl':'ltr';document.title=T('مملكة العسل');walk(document.getElementById('app'));$('#adh').textContent=T('إعلان مكافأة');$('#adp').textContent=T('مكان تكامل مزوّد الإعلانات (تجريبي)')}
-function setLang(l){S.lang=l;applyLang();S.sig=null;rTop();go(S.tab)}
+function setLang(l){S.lang=l;S.sig=null;rTop();go(S.tab);applyLang()}
 function cycleLang(){setLang({ar:'en',en:'fr',fr:'ar'}[S.lang])}
 /* ===== day / night ===== */
 const SUN='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="#ffd23f" stroke="#e8920b" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" stroke="#e8920b" stroke-width="2" stroke-linecap="round"/></svg>';
@@ -852,7 +852,7 @@ async function cloudInit(){
   cloudLastPayload=JSON.stringify(remoteSave||{});
   cloudReady=true;
   save();
-  if(remoteSave){applyTheme();applyLang();rTop();go('home')}
+  if(remoteSave){applyTheme();rTop();go('home');applyLang()}
   console.info('Honey Kingdom Telegram account connected; cloud progress sync enabled.');
  }catch(error){cloudReady=false;console.warn('Honey Kingdom cloud connection unavailable; local save remains active:',error)}
 }
