@@ -615,9 +615,9 @@ async function loadAdminPanel(force){
   const pending=withdrawals.filter(x=>x.status==='pending'||x.status==='processing');
   statsEl.innerHTML=`
    <div class="hk-admin-stat"><small>${adminWord('المسجلون','Registered','Inscrits')}</small><b>${adminMoney(dash.registeredPlayers)}</b></div>
-   <div class="hk-admin-stat"><small>${adminWord('عدد الإيداعات','Deposits','Dépôts')}</small><b>${adminMoney(depositsCount)}</b><em>${adminMoney(depositsTotal)} USDT</em></div>
-   <div class="hk-admin-stat"><small>${adminWord('إيداعات مؤكدة','Confirmed deposits','Dépôts confirmés')}</small><b>${adminMoney(d.confirmedCount)}</b><em>${adminMoney(d.confirmedTotal)} USDT</em></div>
-   <div class="hk-admin-stat"><small>${adminWord('طلبات سحب معلّقة','Open withdrawals','Retraits en attente')}</small><b>${adminMoney(pending.length)}</b><em>${adminMoney(w.pendingTotal)} USDT*</em></div>`;
+   <div class="hk-admin-stat"><small>${adminWord('عدد الإيداعات','Deposits','Dépôts')}</small><b>${adminMoney(depositsCount)}</b><em>${adminMoney(depositsTotal)} GRAM</em></div>
+   <div class="hk-admin-stat"><small>${adminWord('إيداعات مؤكدة','Confirmed deposits','Dépôts confirmés')}</small><b>${adminMoney(d.confirmedCount)}</b><em>${adminMoney(d.confirmedTotal)} GRAM</em></div>
+   <div class="hk-admin-stat"><small>${adminWord('طلبات سحب معلّقة','Open withdrawals','Retraits en attente')}</small><b>${adminMoney(pending.length)}</b><em>${adminMoney(w.pendingTotal)} GRAM*</em></div>`;
   if(!pending.length)queueEl.innerHTML='<div class="empty">'+adminWord('لا توجد طلبات سحب تحتاج إلى مراجعة','No withdrawals need review','Aucune demande de retrait à examiner')+'</div>';
   else queueEl.innerHTML=pending.map(x=>{
    const p=Array.isArray(x.players)?x.players[0]:(x.players||{});
@@ -629,11 +629,11 @@ async function loadAdminPanel(force){
     ?`<button class="hk-admin-primary" onclick="adminDecision('approve','${id}')">${adminWord('قبول ومتابعة التحويل','Approve & process','Approuver et traiter')}</button><button class="hk-admin-danger" onclick="adminDecision('reject','${id}')">${adminWord('رفض الطلب','Reject','Refuser')}</button>`
     :`<button class="hk-admin-primary" onclick="adminDecision('paid','${id}')">${adminWord('تأكيد التحويل بعد إرساله','Mark paid after sending','Confirmer après transfert')}</button><button class="hk-admin-danger" onclick="adminDecision('reject','${id}')">${adminWord('رفض وإرجاع الرصيد','Reject & refund','Refuser et rembourser')}</button>`;
    return `<article class="hk-admin-request"><div class="hk-admin-request-top"><b>${adminEsc(who)}</b><span>${status}</span></div>
-    <div class="hk-admin-details"><span>${adminWord('المبلغ','Amount','Montant')}: <b>${adminMoney(x.amount)} ${adminEsc(x.currency||'GRAM')}</b></span><span>${adminWord('العسل المطلوب','Honey requested','Miel demandé')}: <b>${adminMoney(x.honey_amount)}</b></span><span>${adminWord('السعر وقت الطلب','Price at request','Prix à la demande')}: <b>${adminMoney(x.gram_price_usd)} USD/GRAM</b></span><span>${adminWord('تاريخ الطلب','Requested','Date')}: ${adminEsc(date)}</span></div>
+    <div class="hk-admin-details"><span>${adminWord('المبلغ','Amount','Montant')}: <b>${adminMoney(x.amount)} ${adminEsc(x.currency||'GRAM')}</b></span><span>${adminWord('العسل المطلوب','Honey requested','Miel demandé')}: <b>${adminMoney(x.honey_amount)}</b></span><span>${adminWord('السعر وقت الطلب','Price at request','Prix à la demande')}: <b>${adminMoney(x.gram_price_usd)} GRAM</b></span><span>${adminWord('تاريخ الطلب','Requested','Date')}: ${adminEsc(date)}</span></div>
     <div class="hk-admin-address"><small>${adminWord('عنوان محفظة اللاعب','Player wallet address','Adresse du portefeuille')}</small><code>${address}</code></div>
     <div class="hk-admin-actions">${actions}</div></article>`;
   }).join('');
-  if(msgEl)msgEl.textContent=adminWord('تم تحديث البيانات. * إجمالي السحب بعملة USDT المكافئة كما يحسبها الخادم.','Data updated. * Withdrawal total is the USDT equivalent calculated by the server.','Données mises à jour. * Total des retraits en équivalent USDT calculé par le serveur.');
+  if(msgEl)msgEl.textContent=adminWord('تم تحديث البيانات. * إجمالي السحب بعملة GRAM على شبكة TON.','Data updated. * Withdrawal total is denominated in GRAM on TON.','Données mises à jour. * Total des retraits en GRAM sur TON.');
  }catch(e){
   statsEl.innerHTML='<div class="empty">'+adminWord('تعذر تحميل الإحصائيات','Could not load statistics','Impossible de charger les statistiques')+'</div>';
   queueEl.innerHTML='<div class="empty">'+adminEsc(e.message||'Request failed')+'</div>';
