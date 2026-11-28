@@ -499,14 +499,16 @@ function toolsHTML(){return `<button class="tb" onclick="cycleLang()" aria-label
 function applyTheme(){document.body.classList.toggle('night',!!S.night);const n=$('#nt');if(n)n.style.opacity=S.night?1:0;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=S.night?'#4d3408':'#f5a623'}
 function toggleNight(){S.night=S.night?0:1;applyTheme();document.querySelectorAll('.tools').forEach(e=>e.innerHTML=toolsHTML())}
 /* ===== player profile ===== */
-function rProfile(){let tot=0,day=0,acc=0;const lv=[1,2,3,4,5,6].filter(i=>S.owned[i]),top=lv.length?lv[lv.length-1]:1;
+function rProfile(){let tot=0,day=0,acc=0;const playerLabel=telegramPlayer?.username?('@'+telegramPlayer.username):(telegramPlayer?.firstName||'');const lv=[1,2,3,4,5,6].filter(i=>S.owned[i]),top=lv.length?lv[lv.length-1]:1;
  const rows=lv.map(i=>{const l=L(i),n=S.owned[i],q=prod(i),d=Math.round(n*l.yield*24/l.hours);tot+=n;day+=d;acc+=q?q.amt:0;
   return `<div class="tx"><div class="ti">${bee(i)}</div><div class="tt"><b>${l.name}</b><small>المستوى ${i}</small></div><div class="ta">×${n}</div><div class="ta pos">+${fmt(d)}${jar}</div></div>`}).join('');
  const el=$('#s-profile');el.innerHTML=`<div class="pad"><div class="wtop"><button class="back" onclick="go('home')" aria-label="Back">›</button><div class="pav">${bee(top)}<span class="lvb">${S.level}</span></div><b>ملف اللاعب</b><small>المستوى ${S.level}</small></div>
+ ${playerLabel?`<div style="text-align:center;margin:-4px 0 14px;color:#8a6a1a;font-weight:700">${playerLabel}</div>`:''}
  <div class="pgrid"><div class="pst">${jar}<b>${fmt(S.honey)}</b><small>العسل</small></div><div class="pst">${coin}<b>${fmt(S.coins)}</b><small>الذهب</small></div><div class="pst">${bee(1)}<b>${fmt(tot)}</b><small>إجمالي النحل</small></div><div class="pst">${jar}<b>${fmt(day)}</b><small>الإنتاج اليومي</small></div><div class="pst">${jar}<b>${fmt(acc)}</b><small>المتراكم الآن</small></div><div class="pst">${jar}<b>${fmt(S.stat.collected)}</b><small>إجمالي العسل المجموع</small></div></div>
  <h3 class="sec">نحلي</h3>${rows?`<div class="txl">${rows}</div>`:'<div class="empty">لا تملك نحلًا بعد</div>'}<h3 class="sec">الإعدادات</h3><div class="tools row">${toolsHTML()}</div><div class="eq" style="text-align:center;margin:10px 0;color:#8a6a1a;font-weight:700">الحفظ التلقائي: ${storageOK?'مفعّل':'غير متاح في هذا المتصفح'}</div></div>`;el.scrollTop=0}
 /* ===== persistence: localStorage in this browser (swap for Supabase later). Production is timestamp based, so it keeps running while the game is closed (capped at one cycle). ===== */
 const SAVE_KEY='bee-honey-game-v1',SAVE_FIELDS=['honey','coins','owned','last','sel','qty','giftAt','done','verified','log','adCount','depAmt','wdAmt','cvAmt','pmin','level','lang','night','stat','offerPlayers','offerCounted','promo','deposited','invested','adNext','seen'];let resetting=false;
+let telegramPlayer=null;
 const CLOUD_URL='https://nmzlxockajdwwshugntl.supabase.co';
 const CLOUD_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5temx4b2NrYWpkd3dzaHVnbnRsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4MDA2NzMsImV4cCI6MjExMTM3NjY3M30.uydnkw5KA1Rb13QZmOYkzaNTnpNXOvRzyv6y_3T3_tw';
 let cloudReady=false,cloudBusy=false,cloudTimer=null,cloudLastPayload='';
@@ -537,6 +539,7 @@ async function cloudInit(){
   tg.ready();if(typeof tg.expand==='function')tg.expand();
   const auth=await cloudCall('telegram-auth',{initData:tg.initData});
   if(!auth.player||!auth.player.id)throw new Error('Telegram player registration failed');
+  telegramPlayer=auth.player;
   const remote=await cloudCall('game-save',{action:'load',initData:tg.initData});
   const remoteSave=remote.save&&typeof remote.save==='object'&&!Array.isArray(remote.save)&&Object.keys(remote.save).length?remote.save:null;
   const localSeen=Number(S.seen)||0,remoteTime=Date.parse(remote.updatedAt||'')||0;
