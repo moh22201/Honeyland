@@ -418,6 +418,12 @@ async function claimDep(){
  const ad=await Ads.show('claim_first_deposit');
  if(!ad.completed||!ad.token)return toast('لم يكتمل الإعلان');
  try{
+  save();
+  for(let i=0;i<15;i++){
+   if(!cloudBusy&&!cloudTimer&&cloudLastPayload===JSON.stringify(cloudSnapshot()))break;
+   await new Promise(resolve=>setTimeout(resolve,200));
+  }
+  if(cloudLastPayload!==JSON.stringify(cloudSnapshot()))throw new Error('تعذر مزامنة بيانات اللعبة قبل المطالبة. أعد المحاولة بعد لحظات.');
   const result=await cloudCall('financial-transactions',{action:'claim_first_deposit_reward',initData:window.Telegram?.WebApp?.initData||''});
   if(!Number.isFinite(Number(result.coins)))throw new Error('تعذر تحديث رصيد اللعبة بعد المطالبة.');
   if(!result.claimed&&!result.already_claimed)throw new Error('تعذر تأكيد حالة مكافأة أول إيداع.');
