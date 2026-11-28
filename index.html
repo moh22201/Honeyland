@@ -748,7 +748,15 @@ function queueCloudSave(){
   const snapshot=cloudSnapshot(),encoded=JSON.stringify(snapshot);
   if(encoded===cloudLastPayload)return;
   cloudBusy=true;
-  try{await cloudCall('game-save',{action:'save',initData:window.Telegram.WebApp.initData,save:snapshot});cloudLastPayload=encoded}
+  try{
+   const result=await cloudCall('game-save',{action:'save',initData:window.Telegram.WebApp.initData,save:snapshot});
+   if(Number(result.referralGoldAdded)>0&&result.save&&Number.isFinite(Number(result.save.coins))){
+    S.coins=Number(result.save.coins);
+    cloudLastPayload=JSON.stringify(cloudSnapshot());
+    save();rTop();
+    if(S.tab==='referrals')renderReferral();
+   }else cloudLastPayload=encoded;
+  }
   catch(error){console.warn('Honey Kingdom cloud save failed:',error)}
   finally{cloudBusy=false}
  },900);
