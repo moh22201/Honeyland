@@ -433,7 +433,8 @@ async function claimDep(){
   else toast('تم استلام مكافأة أول إيداع مسبقاً.');
  }catch(e){
   if(/no_confirmed_gram_ton_deposit/i.test(e.message||'')){S.done.firstDep=false;S.deposited=0;firstDepositServerClaimed=false;save();rTasks()}
-  toast(e.message||'لا يوجد إيداع GRAM مؤكد مؤهل للمكافأة.')
+  const msg=/no_confirmed_gram_ton_deposit/i.test(e.message||'')?'لا يوجد إيداع GRAM مؤكد على شبكة TON لهذا الحساب. لم تُمنح المكافأة.':(e.message||'تعذر التحقق من مكافأة أول إيداع.');
+  toast(msg)
  }
 }
 function invTaskHTML(){const d=S.done.inv;return taskCard('#e9f6d8','استثمر العسل مرة واحدة',CONFIG.investTask.reward,d?'<div class="done" style="text-align:center;margin-top:8px">تم استلام المكافأة</div>':S.invested?`<button class="btn m" style="width:100%;margin-top:10px" onclick="claimInv()">استلام المكافأة</button>`:`<button class="btn o" style="width:100%;margin-top:10px" onclick="S.wsub='cv';go('wallet')">استثمار العسل</button>`)}
