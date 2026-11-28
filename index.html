@@ -455,16 +455,7 @@ async function ensureTonWallet(){
   unsubscribe=ui.onStatusChange(wallet=>{
    if(wallet&&!finished){finished=true;clearTimeout(timer);if(unsubscribe)unsubscribe();tonWallet=wallet;resolve(wallet)}
   });
-  (async()=>{
-   try{
-    const wallets=typeof ui.getWallets==='function'?await ui.getWallets().catch(()=>[]):[];
-    const telegramWallet=wallets.find(w=>/telegram/i.test(String(w.appName||'')));
-    if(telegramWallet&&typeof ui.openSingleWalletModal==='function'){
-     try{await ui.openSingleWalletModal(telegramWallet.appName)}
-     catch(walletError){await ui.openModal()}
-    }else await ui.openModal();
-   }catch(e){clearTimeout(timer);finished=true;if(unsubscribe)unsubscribe();reject(e)}
-  })();
+  try{ui.openModal()}catch(e){clearTimeout(timer);finished=true;if(unsubscribe)unsubscribe();reject(e)}
  });
 }
 async function waitTonInvoice(invoiceId){
