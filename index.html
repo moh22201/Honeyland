@@ -333,6 +333,7 @@ const Backend={async verifyTelegram(id){return {member:CONFIG.devSimulateAds}},a
 /* ===== STATE ===== */
 const H=3600e3,S={honey:0,coins:1000,owned:{1:0,2:0,3:0,4:0,5:0,6:0},last:{},sel:1,tab:'home',
  qty:{1:1,2:1,3:1,4:1,5:1,6:1},giftAt:0,done:{},verified:{},tsub:'tasks',wsub:'main',promo:{day:'',n:0,used:[]},deposited:0,invested:0,offerPlayers:CONFIG.doubleOffer.players,offerCounted:0,lang:'ar',night:0,stat:{collected:0},log:[],depAmt:1000,cvAmt:1000,wdAmt:0,adCount:0,adNext:0,level:1};
+let firstDepositServerClaimed=false;
 const $=s=>document.querySelector(s),L=id=>CONFIG.levels[id-1],ok=l=>l.priceCoins!=null&&l.hours!=null&&l.yield!=null;
 const fmt=n=>Number(n).toLocaleString('en-US'),usd=n=>'$'+(+n).toFixed(2);
 const cu=n=>Math.round(n*CONFIG.coinsPerUsd);
@@ -410,21 +411,24 @@ async function redeemPromo(){const c=($('#pc').value||'').trim().toUpperCase();i
  const r=await Backend.redeemPromo(c);if(!r.valid)return toast('كود غير صالح');
  const P=CONFIG.promo,g=P.min+Math.floor(Math.random()*(P.max-P.min+1));S.promo.n++;S.promo.used.push(c);S.coins+=g;logTx('كود برومو',g,'coin');rTop();rTasks();showReward(g,'coin')}
 function taskCard(ic,title,rw,body){return `<div class="card"><div class="task"><div class="ic" style="background:${ic}">${coin}</div><div style="flex:1"><h3 style="font-size:16px">${title}</h3><div style="font-size:12px">المكافأة: ${fmt(rw)} عملة ذهبية · مرة واحدة</div></div></div>${body}</div>`}
-function depTaskHTML(){const d=S.done.firstDep;return taskCard('#e3f4ff','أول إيداع',CONFIG.firstDeposit.reward,d?'<div class="done" style="text-align:center;margin-top:8px">تم استلام المكافأة</div>':S.deposited?`<button class="btn m" style="width:100%;margin-top:10px" onclick="claimDep()">استلام المكافأة${CONFIG.adsEnabled?' · مشاهدة إعلان':''}</button>`:`<button class="btn o" style="width:100%;margin-top:10px" onclick="S.wsub='dep';go('wallet')">إيداع</button>`)}
+function depTaskHTML(){const d=firstDepositServerClaimed;return taskCard('#e3f4ff','أول إيداع',CONFIG.firstDeposit.reward,d?'<div class="done" style="text-align:center;margin-top:8px">تم استلام المكافأة</div>':(S.deposited||S.done.firstDep)?`<button class="btn m" style="width:100%;margin-top:10px" onclick="claimDep()">استلام المكافأة${CONFIG.adsEnabled?' · مشاهدة إعلان':''}</button>`:`<button class="btn o" style="width:100%;margin-top:10px" onclick="S.wsub='dep';go('wallet')">إيداع</button>`)}
 async function claimDep(){
- if(S.done.firstDep)return;
+ if(firstDepositServerClaimed)return;
  if(!cloudReady||!telegramPlayer)return toast('انتظر اكتمال تسجيل الدخول إلى Telegram ثم حاول مجدداً.');
  const ad=await Ads.show('claim_first_deposit');
  if(!ad.completed||!ad.token)return toast('لم يكتمل الإعلان');
  try{
   const result=await cloudCall('financial-transactions',{action:'claim_first_deposit_reward',initData:window.Telegram?.WebApp?.initData||''});
   if(!Number.isFinite(Number(result.coins)))throw new Error('تعذر تحديث رصيد اللعبة بعد المطالبة.');
-  S.coins=Number(result.coins);
-  S.done.firstDep=true;
+  if(!result.claimed&&!result.already_claimed)throw new Error('تعذر تأكيد حالة مكافأة أول إيداع.');
+  S.coins=Number(result.coins);S.done.firstDep=true;firstDepositServerClaimed=true;
   save();rTop();rTasks();
   if(result.claimed){const reward=Number(result.reward)||CONFIG.firstDeposit.reward;logTx('مكافأة أول إيداع',reward,'coin');save();showReward(reward,'coin')}
   else toast('تم استلام مكافأة أول إيداع مسبقاً.');
- }catch(e){toast(e.message||'لا يوجد إيداع GRAM مؤكد مؤهل للمكافأة.')}
+ }catch(e){
+  if(/no_confirmed_gram_ton_deposit/i.test(e.message||'')){S.done.firstDep=false;firstDepositServerClaimed=false;save();rTasks()}
+  toast(e.message||'لا يوجد إيداع GRAM مؤكد مؤهل للمكافأة.')
+ }
 }
 function invTaskHTML(){const d=S.done.inv;return taskCard('#e9f6d8','استثمر العسل مرة واحدة',CONFIG.investTask.reward,d?'<div class="done" style="text-align:center;margin-top:8px">تم استلام المكافأة</div>':S.invested?`<button class="btn m" style="width:100%;margin-top:10px" onclick="claimInv()">استلام المكافأة</button>`:`<button class="btn o" style="width:100%;margin-top:10px" onclick="S.wsub='cv';go('wallet')">استثمار العسل</button>`)}
 function claimInv(){if(S.done.inv||!S.invested)return;const g=CONFIG.investTask.reward;S.done.inv=true;S.coins+=g;logTx('مكافأة استثمار العسل',g,'coin');rTop();rTasks();showReward(g,'coin')}
