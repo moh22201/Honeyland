@@ -306,7 +306,6 @@ const CONFIG={
  promo:{min:50,max:500,perDay:2,channel:'https://t.me/Honeylandcodes',devCodes:['HONEY50','BEE2026','GOLD500','QUEEN01','NECTAR7']}, // channel = Telegram codes-channel link; devCodes only for the prototype (server validates later)
  firstDeposit:{reward:500}, investTask:{reward:200}, // investTask reward is a PLACEHOLDER
  depRange:{min:1000,max:50000,step:1000}, // deposit slider range (gold)
- devSimulateDeposit:true, // prototype only: pretends a GRAM deposit was confirmed (no real payment)
  honeyInvest:{min:1000,bonus:0.15}, // honey -> gold, minimum honey and bonus
  minWithdrawHoney:10000, withdrawFeePct:0.1, // minimum withdrawal (honey) and fee (%)
  payMethods:[{n:"GRAM",s:"TON",i:"gram"}], // UI only, not connected
@@ -330,7 +329,7 @@ const Ads={show(placement){if(!CONFIG.adsEnabled)return Promise.resolve({complet
   return new Promise(res=>{ if(!CONFIG.devSimulateAds){res({completed:false});return}
    const m=document.getElementById('adm'),c=document.getElementById('adcd');let n=3;c.textContent=n;m.classList.add('on');
    const t=setInterval(()=>{n--;c.textContent=n;if(n<=0){clearInterval(t);m.classList.remove('on');res({completed:true,token:'dev-'+placement})}},1000)})}};
-const Backend={async verifyTelegram(id){return {member:CONFIG.devSimulateAds}},async deposit(gold){return {confirmed:CONFIG.devSimulateDeposit}},async redeemPromo(code){return {valid:CONFIG.promo.devCodes.includes(code)}}}; // replace with Supabase edge function
+const Backend={async verifyTelegram(id){return {member:CONFIG.devSimulateAds}},async redeemPromo(code){return {valid:CONFIG.promo.devCodes.includes(code)}}}; // replace with Supabase edge function
 /* ===== STATE ===== */
 const H=3600e3,S={honey:0,coins:1000,owned:{1:0,2:0,3:0,4:0,5:0,6:0},last:{},sel:1,tab:'home',
  qty:{1:1,2:1,3:1,4:1,5:1,6:1},giftAt:0,done:{},verified:{},tsub:'tasks',wsub:'main',promo:{day:'',n:0,used:[]},deposited:0,invested:0,offerPlayers:CONFIG.doubleOffer.players,offerCounted:0,lang:'ar',night:0,stat:{collected:0},log:[],depAmt:1000,cvAmt:1000,wdAmt:0,adCount:0,adNext:0,level:1};
@@ -412,8 +411,21 @@ async function redeemPromo(){const c=($('#pc').value||'').trim().toUpperCase();i
  const P=CONFIG.promo,g=P.min+Math.floor(Math.random()*(P.max-P.min+1));S.promo.n++;S.promo.used.push(c);S.coins+=g;logTx('كود برومو',g,'coin');rTop();rTasks();showReward(g,'coin')}
 function taskCard(ic,title,rw,body){return `<div class="card"><div class="task"><div class="ic" style="background:${ic}">${coin}</div><div style="flex:1"><h3 style="font-size:16px">${title}</h3><div style="font-size:12px">المكافأة: ${fmt(rw)} عملة ذهبية · مرة واحدة</div></div></div>${body}</div>`}
 function depTaskHTML(){const d=S.done.firstDep;return taskCard('#e3f4ff','أول إيداع',CONFIG.firstDeposit.reward,d?'<div class="done" style="text-align:center;margin-top:8px">تم استلام المكافأة</div>':S.deposited?`<button class="btn m" style="width:100%;margin-top:10px" onclick="claimDep()">استلام المكافأة${CONFIG.adsEnabled?' · مشاهدة إعلان':''}</button>`:`<button class="btn o" style="width:100%;margin-top:10px" onclick="S.wsub='dep';go('wallet')">إيداع</button>`)}
-async function claimDep(){if(S.done.firstDep||!S.deposited)return;const r=await Ads.show('claim_first_deposit');if(!r.completed||!r.token)return toast('لم يكتمل الإعلان');if(S.done.firstDep)return;
- const g=CONFIG.firstDeposit.reward;S.done.firstDep=true;S.coins+=g;logTx('مكافأة أول إيداع',g,'coin');rTop();rTasks();showReward(g,'coin')}
+async function claimDep(){
+ if(S.done.firstDep)return;
+ if(!cloudReady||!telegramPlayer)return toast('انتظر اكتمال تسجيل الدخول إلى Telegram ثم حاول مجدداً.');
+ const ad=await Ads.show('claim_first_deposit');
+ if(!ad.completed||!ad.token)return toast('لم يكتمل الإعلان');
+ try{
+  const result=await cloudCall('financial-transactions',{action:'claim_first_deposit_reward',initData:window.Telegram?.WebApp?.initData||''});
+  if(!Number.isFinite(Number(result.coins)))throw new Error('تعذر تحديث رصيد اللعبة بعد المطالبة.');
+  S.coins=Number(result.coins);
+  S.done.firstDep=true;
+  save();rTop();rTasks();
+  if(result.claimed){const reward=Number(result.reward)||CONFIG.firstDeposit.reward;logTx('مكافأة أول إيداع',reward,'coin');save();showReward(reward,'coin')}
+  else toast('تم استلام مكافأة أول إيداع مسبقاً.');
+ }catch(e){toast(e.message||'لا يوجد إيداع GRAM مؤكد مؤهل للمكافأة.')}
+}
 function invTaskHTML(){const d=S.done.inv;return taskCard('#e9f6d8','استثمر العسل مرة واحدة',CONFIG.investTask.reward,d?'<div class="done" style="text-align:center;margin-top:8px">تم استلام المكافأة</div>':S.invested?`<button class="btn m" style="width:100%;margin-top:10px" onclick="claimInv()">استلام المكافأة</button>`:`<button class="btn o" style="width:100%;margin-top:10px" onclick="S.wsub='cv';go('wallet')">استثمار العسل</button>`)}
 function claimInv(){if(S.done.inv||!S.invested)return;const g=CONFIG.investTask.reward;S.done.inv=true;S.coins+=g;logTx('مكافأة استثمار العسل',g,'coin');rTop();rTasks();showReward(g,'coin')}
 function offerActive(){const o=CONFIG.doubleOffer;return o.on&&S.offerPlayers<o.maxPlayers}
