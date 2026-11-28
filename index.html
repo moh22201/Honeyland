@@ -243,6 +243,14 @@ body.night{--panel:#252e50;--ink:#fff1cf;--line:#4a5a94;--cream:#161c34}
 .fl,.cfx{position:absolute;top:-30px;pointer-events:none;z-index:1;opacity:0;animation:fall var(--d) ease-in var(--dl) forwards}
 .fl{width:26px;height:26px}.fl svg,.fl img{width:100%;height:100%;object-fit:contain}.cfx{border-radius:2px}
 @keyframes fall{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:.9;transform:translate(var(--x),108vh) rotate(var(--r))}}
+
+.hk-admin{margin:18px 0;padding:14px;background:linear-gradient(180deg,#fff9e9,#fff);border:2px solid #d9a83d;border-radius:18px;box-shadow:0 4px 0 rgba(120,70,0,.14);color:#51370d}
+.hk-admin-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.hk-admin-head b{display:block;font:800 18px "Baloo Bhaijaan 2"}.hk-admin-head small{display:block;color:#8a6a1a;font-size:11px}.hk-admin-head button{border:0;border-radius:10px;padding:7px 12px;background:#f5c34e;color:#51370d;font-size:20px}
+.hk-admin-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hk-admin-stat{padding:10px;border:1px solid #ead7a8;border-radius:12px;background:#fff;text-align:center}.hk-admin-stat small{display:block;color:#8a6a1a;font-weight:700}.hk-admin-stat b{display:block;font:800 21px "Baloo Bhaijaan 2"}.hk-admin-stat em{display:block;font-style:normal;font-size:11px;color:#8a6a1a}
+.hk-admin-request{margin:9px 0;padding:11px;border:1px solid #e5d2a2;border-radius:13px;background:#fff}.hk-admin-request-top{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px}.hk-admin-request-top span{font-size:11px;color:#946313}.hk-admin-details{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0;font-size:11px}.hk-admin-address small{display:block;color:#8a6a1a}.hk-admin-address code{display:block;overflow-wrap:anywhere;white-space:normal;font-size:10px;background:#fff7e5;padding:7px;border-radius:8px;margin-top:4px}.hk-admin-actions{display:flex;gap:7px;margin-top:10px}.hk-admin-actions button{flex:1;border:0;border-radius:9px;padding:9px 6px;font:700 11px Cairo}.hk-admin-primary{background:#267b45;color:#fff}.hk-admin-danger{background:#b83a32;color:#fff}.hk-admin-msg{margin-top:9px;font-size:11px;color:#8a6a1a;line-height:1.6}
+.night .hk-admin{background:#202a49;border-color:#7b6638;color:#fff1cf}.night .hk-admin-stat,.night .hk-admin-request{background:#1d2543;border-color:#4a5a94}.night .hk-admin-address code{background:#303b60;color:#fff1cf}
+html[dir=ltr] .hk-admin{text-align:left}
+
 </style>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
@@ -498,14 +506,94 @@ const GLOBE='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#5db8f
 function toolsHTML(){return `<button class="tb" onclick="cycleLang()" aria-label="Language">${GLOBE}<i>${S.lang.toUpperCase()}</i></button><button class="tb" onclick="toggleNight()" aria-label="Day / Night">${S.night?MOON:SUN}</button>`}
 function applyTheme(){document.body.classList.toggle('night',!!S.night);const n=$('#nt');if(n)n.style.opacity=S.night?1:0;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=S.night?'#4d3408':'#f5a623'}
 function toggleNight(){S.night=S.night?0:1;applyTheme();document.querySelectorAll('.tools').forEach(e=>e.innerHTML=toolsHTML())}
+
+/* ===== secure owner-only administration panel ===== */
+let adminLoading=false,adminData=null;
+function adminPanelMarkup(){
+ const l=S.lang||'ar',word=(a,e,f)=>l==='en'?e:l==='fr'?f:a;
+ return `<section class="hk-admin" id="hk-admin">
+  <div class="hk-admin-head"><div><b>${word('إدارة اللعبة','Game administration','Administration du jeu')}</b><small>${word('لوحة خاصة بصاحب اللعبة','Private owner dashboard','Tableau privé du propriétaire')}</small></div><button onclick="loadAdminPanel(true)">↻</button></div>
+  <div id="hk-admin-stats" class="hk-admin-stats"><div class="empty">${word('جارٍ تحميل الإحصائيات…','Loading statistics…','Chargement des statistiques…')}</div></div>
+  <h3 class="sec">${word('طلبات السحب اليدوية','Manual withdrawal requests','Demandes de retrait manuelles')}</h3>
+  <div id="hk-admin-queue"><div class="empty">${word('جارٍ تحميل الطلبات…','Loading requests…','Chargement des demandes…')}</div></div>
+  <div id="hk-admin-msg" class="hk-admin-msg"></div>
+ </section>`;
+}
+function adminWord(a,e,f){const l=S.lang||'ar';return l==='en'?e:l==='fr'?f:a}
+function adminEsc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function adminMoney(v){const n=Number(v)||0;return n.toLocaleString(undefined,{maximumFractionDigits:8})}
+async function loadAdminPanel(force){
+ if(!telegramPlayer||String(telegramPlayer.telegramId||'')!=='7594685301')return;
+ const statsEl=document.getElementById('hk-admin-stats'),queueEl=document.getElementById('hk-admin-queue'),msgEl=document.getElementById('hk-admin-msg');
+ if(!statsEl||!queueEl)return;
+ if(adminLoading)return;
+ adminLoading=true;if(msgEl)msgEl.textContent=adminWord('جارٍ تحديث البيانات…','Updating data…','Mise à jour…');
+ try{
+  const initData=window.Telegram?.WebApp?.initData||'';
+  if(!initData)throw new Error('Telegram session unavailable');
+  const [dash,list]=await Promise.all([
+   cloudCall('admin-dashboard',{initData}),
+   cloudCall('financial-transactions',{action:'admin_list',initData})
+  ]);
+  adminData={dash,list};
+  const d=dash.deposits||{},w=dash.withdrawals||{};
+  const depositsCount=(Number(d.confirmedCount)||0)+(Number(d.pendingCount)||0)+(Number(d.processingCount)||0);
+  const depositsTotal=(Number(d.confirmedTotal)||0)+(Number(d.pendingTotal)||0);
+  const withdrawals=(list.transactions||[]).filter(x=>x.transaction_type==='withdrawal').slice(0,60);
+  const pending=withdrawals.filter(x=>x.status==='pending'||x.status==='processing');
+  statsEl.innerHTML=`
+   <div class="hk-admin-stat"><small>${adminWord('المسجلون','Registered','Inscrits')}</small><b>${adminMoney(dash.registeredPlayers)}</b></div>
+   <div class="hk-admin-stat"><small>${adminWord('عدد الإيداعات','Deposits','Dépôts')}</small><b>${adminMoney(depositsCount)}</b><em>${adminMoney(depositsTotal)} USDT</em></div>
+   <div class="hk-admin-stat"><small>${adminWord('إيداعات مؤكدة','Confirmed deposits','Dépôts confirmés')}</small><b>${adminMoney(d.confirmedCount)}</b><em>${adminMoney(d.confirmedTotal)} USDT</em></div>
+   <div class="hk-admin-stat"><small>${adminWord('طلبات سحب معلّقة','Open withdrawals','Retraits en attente')}</small><b>${adminMoney(pending.length)}</b><em>${adminMoney(w.pendingTotal)} USDT*</em></div>`;
+  if(!pending.length)queueEl.innerHTML='<div class="empty">'+adminWord('لا توجد طلبات سحب تحتاج إلى مراجعة','No withdrawals need review','Aucune demande de retrait à examiner')+'</div>';
+  else queueEl.innerHTML=pending.map(x=>{
+   const p=Array.isArray(x.players)?x.players[0]:(x.players||{});
+   const who=p.telegram_username?'@'+p.telegram_username:[p.first_name,p.last_name].filter(Boolean).join(' ')||'Player';
+   const status=x.status==='pending'?adminWord('بانتظار المراجعة','Awaiting review','En attente de vérification'):adminWord('قيد التنفيذ — التحويل اليدوي','Processing — manual transfer','En cours — transfert manuel');
+   const id=adminEsc(x.id),address=adminEsc(x.destination_address||'—');
+   const date=x.created_at?new Date(x.created_at).toLocaleString():'—';
+   const actions=x.status==='pending'
+    ?`<button class="hk-admin-primary" onclick="adminDecision('approve','${id}')">${adminWord('قبول ومتابعة التحويل','Approve & process','Approuver et traiter')}</button><button class="hk-admin-danger" onclick="adminDecision('reject','${id}')">${adminWord('رفض الطلب','Reject','Refuser')}</button>`
+    :`<button class="hk-admin-primary" onclick="adminDecision('paid','${id}')">${adminWord('تأكيد التحويل بعد إرساله','Mark paid after sending','Confirmer après transfert')}</button><button class="hk-admin-danger" onclick="adminDecision('reject','${id}')">${adminWord('رفض وإرجاع الرصيد','Reject & refund','Refuser et rembourser')}</button>`;
+   return `<article class="hk-admin-request"><div class="hk-admin-request-top"><b>${adminEsc(who)}</b><span>${status}</span></div>
+    <div class="hk-admin-details"><span>${adminWord('المبلغ','Amount','Montant')}: <b>${adminMoney(x.amount)} ${adminEsc(x.currency||'GRAM')}</b></span><span>${adminWord('العسل المطلوب','Honey requested','Miel demandé')}: <b>${adminMoney(x.honey_amount)}</b></span><span>${adminWord('السعر وقت الطلب','Price at request','Prix à la demande')}: <b>${adminMoney(x.gram_price_usd)} USD/GRAM</b></span><span>${adminWord('تاريخ الطلب','Requested','Date')}: ${adminEsc(date)}</span></div>
+    <div class="hk-admin-address"><small>${adminWord('عنوان محفظة اللاعب','Player wallet address','Adresse du portefeuille')}</small><code>${address}</code></div>
+    <div class="hk-admin-actions">${actions}</div></article>`;
+  }).join('');
+  if(msgEl)msgEl.textContent=adminWord('تم تحديث البيانات. * إجمالي السحب بعملة USDT المكافئة كما يحسبها الخادم.','Data updated. * Withdrawal total is the USDT equivalent calculated by the server.','Données mises à jour. * Total des retraits en équivalent USDT calculé par le serveur.');
+ }catch(e){
+  statsEl.innerHTML='<div class="empty">'+adminWord('تعذر تحميل الإحصائيات','Could not load statistics','Impossible de charger les statistiques')+'</div>';
+  queueEl.innerHTML='<div class="empty">'+adminEsc(e.message||'Request failed')+'</div>';
+  if(msgEl)msgEl.textContent=adminWord('فشل التحديث؛ لم يتم تنفيذ أي إجراء مالي.','Refresh failed; no financial action was performed.','Échec de la mise à jour ; aucune opération financière effectuée.');
+ }finally{adminLoading=false}
+}
+async function adminDecision(action,id){
+ if(!telegramPlayer||String(telegramPlayer.telegramId||'')!=='7594685301')return;
+ const labels={approve:adminWord('قبول الطلب وخصم العسل المحجوز ونقله إلى قيد التنفيذ؟','Approve this request, deduct reserved honey and move it to processing?','Approuver, déduire le miel réservé et passer en traitement ?'),reject:adminWord('رفض الطلب؟ إذا كان قيد التنفيذ فسيُعاد العسل إلى اللاعب.','Reject this request? If processing, the honey will be refunded.','Refuser cette demande ? Si elle est en cours, le miel sera remboursé.'),paid:adminWord('أدخل معرّف معاملة التحويل (TX hash) بعد إرسال GRAM فعلياً:','Enter the transfer transaction hash after actually sending GRAM:','Saisissez le hash de transaction après avoir réellement envoyé les GRAM :')};
+ let txHash='',note='';
+ if(action==='paid'){txHash=prompt(labels.paid)||'';if(!txHash.trim())return}
+ else {if(!confirm(labels[action]))return;if(action==='reject')note=prompt(adminWord('سبب الرفض (اختياري):','Rejection reason (optional):','Motif du refus (facultatif) :'))||''}
+ const msg=document.getElementById('hk-admin-msg');if(msg)msg.textContent=adminWord('جارٍ تنفيذ الإجراء…','Processing action…','Traitement…');
+ try{
+  const payload={initData:window.Telegram?.WebApp?.initData||'',transactionId:id};
+  if(action==='approve')payload.action='admin_approve_withdrawal';
+  if(action==='reject'){payload.action='admin_reject';payload.note=note}
+  if(action==='paid'){payload.action='admin_mark_paid';payload.txHash=txHash.trim()}
+  await cloudCall('financial-transactions',payload);
+  if(msg)msg.textContent=adminWord('تم تحديث حالة الطلب.','Request status updated.','Statut de la demande mis à jour.');
+  await loadAdminPanel(true);
+ }catch(e){if(msg)msg.textContent=adminWord('لم ينجح الإجراء: ','Action failed: ','Échec de l’opération : ')+(e.message||'Error')}
+}
+
 /* ===== player profile ===== */
-function rProfile(){let tot=0,day=0,acc=0;const playerLabel=telegramPlayer?.username?('@'+telegramPlayer.username):(telegramPlayer?.firstName||'');const lv=[1,2,3,4,5,6].filter(i=>S.owned[i]),top=lv.length?lv[lv.length-1]:1;
+function rProfile(){let tot=0,day=0,acc=0;const isAdmin=String(telegramPlayer?.telegramId||'')==='7594685301';const playerLabel=telegramPlayer?.username?('@'+telegramPlayer.username):(telegramPlayer?.firstName||'');const lv=[1,2,3,4,5,6].filter(i=>S.owned[i]),top=lv.length?lv[lv.length-1]:1;
  const rows=lv.map(i=>{const l=L(i),n=S.owned[i],q=prod(i),d=Math.round(n*l.yield*24/l.hours);tot+=n;day+=d;acc+=q?q.amt:0;
   return `<div class="tx"><div class="ti">${bee(i)}</div><div class="tt"><b>${l.name}</b><small>المستوى ${i}</small></div><div class="ta">×${n}</div><div class="ta pos">+${fmt(d)}${jar}</div></div>`}).join('');
  const el=$('#s-profile');el.innerHTML=`<div class="pad"><div class="wtop"><button class="back" onclick="go('home')" aria-label="Back">›</button><div class="pav">${bee(top)}<span class="lvb">${S.level}</span></div><b>ملف اللاعب</b><small>المستوى ${S.level}</small></div>
  ${playerLabel?`<div style="text-align:center;margin:-4px 0 14px;color:#8a6a1a;font-weight:700">${playerLabel}</div>`:''}
  <div class="pgrid"><div class="pst">${jar}<b>${fmt(S.honey)}</b><small>العسل</small></div><div class="pst">${coin}<b>${fmt(S.coins)}</b><small>الذهب</small></div><div class="pst">${bee(1)}<b>${fmt(tot)}</b><small>إجمالي النحل</small></div><div class="pst">${jar}<b>${fmt(day)}</b><small>الإنتاج اليومي</small></div><div class="pst">${jar}<b>${fmt(acc)}</b><small>المتراكم الآن</small></div><div class="pst">${jar}<b>${fmt(S.stat.collected)}</b><small>إجمالي العسل المجموع</small></div></div>
- <h3 class="sec">نحلي</h3>${rows?`<div class="txl">${rows}</div>`:'<div class="empty">لا تملك نحلًا بعد</div>'}<h3 class="sec">الإعدادات</h3><div class="tools row">${toolsHTML()}</div><div class="eq" style="text-align:center;margin:10px 0;color:#8a6a1a;font-weight:700">الحفظ التلقائي: ${storageOK?'مفعّل':'غير متاح في هذا المتصفح'}</div></div>`;el.scrollTop=0}
+ <h3 class="sec">نحلي</h3>${rows?`<div class="txl">${rows}</div>`:'<div class="empty">لا تملك نحلًا بعد</div>'}${isAdmin?adminPanelMarkup():''}<h3 class="sec">الإعدادات</h3><div class="tools row">${toolsHTML()}</div><div class="eq" style="text-align:center;margin:10px 0;color:#8a6a1a;font-weight:700">الحفظ التلقائي: ${storageOK?'مفعّل':'غير متاح في هذا المتصفح'}</div></div>`;el.scrollTop=0;if(isAdmin)loadAdminPanel()}
 /* ===== persistence: localStorage in this browser (swap for Supabase later). Production is timestamp based, so it keeps running while the game is closed (capped at one cycle). ===== */
 const SAVE_KEY='bee-honey-game-v1',SAVE_FIELDS=['honey','coins','owned','last','sel','qty','giftAt','done','verified','log','adCount','depAmt','wdAmt','cvAmt','pmin','level','lang','night','stat','offerPlayers','offerCounted','promo','deposited','invested','adNext','seen'];let resetting=false;
 let telegramPlayer=null;
