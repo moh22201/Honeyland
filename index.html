@@ -441,6 +441,7 @@ function getTonConnectUI(){
  if(!window.TON_CONNECT_UI||!window.TON_CONNECT_UI.TonConnectUI)throw new Error('TON Connect لم يتم تحميله. أعد فتح اللعبة وحاول مجدداً.');
  if(!tonConnectUI){
   tonConnectUI=new window.TON_CONNECT_UI.TonConnectUI({manifestUrl:'https://moh22201.github.io/Honeyland/tonconnect-manifest.json'});
+  tonConnectUI.uiOptions={actionsConfiguration:{twaReturnUrl:'https://t.me/HoneyKingdomGameBot/honeykingdom'}};
   tonConnectUI.onStatusChange(wallet=>{tonWallet=wallet||null});
  }
  return tonConnectUI;
@@ -454,7 +455,16 @@ async function ensureTonWallet(){
   unsubscribe=ui.onStatusChange(wallet=>{
    if(wallet&&!finished){finished=true;clearTimeout(timer);if(unsubscribe)unsubscribe();tonWallet=wallet;resolve(wallet)}
   });
-  try{ui.openModal()}catch(e){clearTimeout(timer);finished=true;if(unsubscribe)unsubscribe();reject(e)}
+  (async()=>{
+   try{
+    const wallets=typeof ui.getWallets==='function'?await ui.getWallets().catch(()=>[]):[];
+    const telegramWallet=wallets.find(w=>/telegram/i.test(String(w.appName||'')));
+    if(telegramWallet&&typeof ui.openSingleWalletModal==='function'){
+     try{await ui.openSingleWalletModal(telegramWallet.appName)}
+     catch(walletError){await ui.openModal()}
+    }else await ui.openModal();
+   }catch(e){clearTimeout(timer);finished=true;if(unsubscribe)unsubscribe();reject(e)}
+  })();
  });
 }
 async function waitTonInvoice(invoiceId){
