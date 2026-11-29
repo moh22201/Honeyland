@@ -1019,9 +1019,9 @@ async function cloudInit(){
   const auth=await cloudCall('telegram-auth',{initData:tg.initData});
   if(!auth.player||!auth.player.id)throw new Error('Telegram player registration failed');
   telegramPlayer=auth.player;
+  const remote=await cloudCall('game-save',{action:'load',initData:tg.initData});
   let pendingCollect=null;
   try{pendingCollect=JSON.parse(localStorage.getItem('honey-kingdom-pending-collect-v1')||'null')}catch(e){}
-  const remote=await cloudCall('game-save',{action:'load',initData:tg.initData});
   const remoteSave=remote.save&&typeof remote.save==='object'&&!Array.isArray(remote.save)&&Object.keys(remote.save).length?remote.save:null;
   if(remoteSave){
    // Telegram cloud save is authoritative for account state, except a locally confirmed
