@@ -994,6 +994,7 @@ async function cloudInit(){
    // must not override server-side task resets.
    SAVE_FIELDS.forEach(k=>{if(Object.prototype.hasOwnProperty.call(remoteSave,k))S[k]=remoteSave[k]});
   }
+  normalizeCoreState();
   cloudLastPayload=JSON.stringify(remoteSave||{});
   cloudReady=true;
   save();
@@ -1003,6 +1004,15 @@ async function cloudInit(){
 }
 function save(){if(resetting)return;S.seen=Date.now();try{const o={};SAVE_FIELDS.forEach(k=>o[k]=S[k]);localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,s:o}))}catch(e){}if(cloudReady)queueCloudSave()}
 try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(d&&d.v==1)SAVE_FIELDS.forEach(k=>{if(d.s[k]!==undefined)S[k]=d.s[k]})}catch(e){}
+function normalizeCoreState(){
+ const merge=(value,defaults)=>value&&typeof value==='object'&&!Array.isArray(value)?{...defaults,...value}:{...defaults};
+ S.owned=merge(S.owned,{1:0,2:0,3:0,4:0,5:0,6:0});
+ S.last=merge(S.last,{});
+ S.qty=merge(S.qty,{1:1,2:1,3:1,4:1,5:1,6:1});
+ S.stat=merge(S.stat,{collected:0});
+ if(!Array.isArray(S.log))S.log=[];
+}
+normalizeCoreState();
 const AWAY=S.seen?Date.now()-S.seen:0;let storageOK=false;try{localStorage.setItem(SAVE_KEY+'-t','1');localStorage.removeItem(SAVE_KEY+'-t');storageOK=true}catch(e){}
 setInterval(save,2000);addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 function resetGame(b){if(!b.dataset.c){b.dataset.c=1;b.textContent=T('اضغط مرة أخرى للتأكيد');return}resetting=true;try{localStorage.removeItem(SAVE_KEY)}catch(e){}location.reload()}
