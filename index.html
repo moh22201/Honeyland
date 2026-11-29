@@ -362,7 +362,7 @@ const hms=ms=>{const s=Math.ceil(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%36
 function rTop(){try{save()}catch(e){}$('#top').innerHTML=`<div class="avatar" onclick="go('profile')">${bee(1,'')}<span class="lvb">${S.level}</span></div><span class="sp"></span><div class="chip">${jar}<span>${fmt(S.honey)}</span></div><div class="chip">${coin}<span>${fmt(S.coins)}</span></div><button class="giftbtn ${Date.now()>=S.giftAt?'rdy':''}" onclick="go('tasks');S.tsub='gift';rTasks()" aria-label="الهدية اليومية">${giftI}</button>`}
 function rNav(){$('#nav').innerHTML=NAV.map(([k,t,p])=>`<button class="${S.tab==k?'on':''}" onclick="go('${k}')" aria-label="${T(t)}"><svg viewBox="0 0 32 32">${p}</svg></button>`).join('')}
 function go(t){S.tab=t;document.querySelectorAll('.screen').forEach(e=>e.classList.toggle('on',e.id=='s-'+t));rNav();({home:rHome,shop:rShop,tasks:rTasks,wallet:rWallet,referrals:rReferral,profile:rProfile})[t]()}
-async function collect(){const q=prodAll();if(!q)return;if(!q.ready)return toast('لم يتراكم عسل بعد، حاول بعد قليل');const amount=q.amt,now=Date.now();S.honey+=amount;S.stat.collected+=amount;[1,2,3,4,5,6].forEach(i=>{if(S.owned[i]>0)S.last[i]=now});drops();logTx('جمع العسل',amount,'honey');rTop();rHome();showReward(amount)}
+async function collect(){const q=prodAll();if(!q)return;if(!q.ready)return toast('لم يتراكم عسل بعد، حاول بعد قليل');const amount=q.amt,now=Date.now();S.honey+=amount;S.stat.collected+=amount;[1,2,3,4,5,6].forEach(i=>{if(S.owned[i]>0)S.last[i]=now});try{localStorage.setItem('honey-kingdom-pending-collect-v1',JSON.stringify({honey:S.honey,last:S.last,stat:S.stat,at:now}))}catch(e){}save();drops();logTx('جمع العسل',amount,'honey');rTop();rHome();showReward(amount)}
 function drops(){const a=$('#app');for(let i=0;i<9;i++){const d=document.createElement('div');d.className='drop';d.innerHTML=jar;d.style.cssText=`top:60%;right:${35+Math.random()*30}%;--dx:${-(Math.random()*160)}px;--dy:${-380-Math.random()*60}px;animation-delay:${i*.06}s`;a.appendChild(d);setTimeout(()=>d.remove(),1500)}}
 function rShop(){$('#s-shop').innerHTML=`<div class="pad"><h2 class="title">متجر النحل</h2>${CONFIG.levels.map(l=>{const o=S.owned[l.id],rem=CONFIG.maxPerLevel-o,q=Math.min(S.qty[l.id],Math.max(1,rem)),k=ok(l);
  return `<div class="card ${k?'':'lock'}"><div class="cardhead"><div class="art">${bee(l.id)}</div><div style="flex:1"><span class="badge">المستوى ${l.id}</span><h3>${l.name}</h3><div style="font-size:12px">تملك: <b>${o}</b> · المتبقي: <b>${rem}</b></div></div></div>
@@ -827,7 +827,7 @@ function trAttr(el,a){const key='i18n'+a[0].toUpperCase()+a.slice(1),sourceKey=k
 function walk(n){if(n.nodeType==3)trText(n);else if(n.nodeType==1&&n.tagName!='SCRIPT'&&n.tagName!='STYLE'){['placeholder','aria-label','title'].forEach(a=>{const k='i18n'+a[0].toUpperCase()+a.slice(1);if(n.hasAttribute(a)||Object.prototype.hasOwnProperty.call(n.dataset,k+'Source'))trAttr(n,a)});n.childNodes.forEach(walk)}}
 new MutationObserver(ms=>{if(S.lang=='ar')return;for(const m of ms){if(m.type=='characterData')trText(m.target);else m.addedNodes.forEach(walk)}}).observe(document.getElementById('app'),{childList:true,subtree:true,characterData:true});
 function applyLang(){const d=document.documentElement;d.lang=S.lang;d.dir=S.lang=='ar'?'rtl':'ltr';document.title=T('مملكة العسل');walk(document.getElementById('app'));$('#adh').textContent=T('إعلان مكافأة');$('#adp').textContent=T('مكان تكامل مزوّد الإعلانات (تجريبي)')}
-function setLang(l){S.lang=l;S.sig=null;rTop();go(S.tab);applyLang()}
+function setLang(l){S.lang=l;applyLang();S.sig=null;rTop();go(S.tab);save()}
 function cycleLang(){setLang({ar:'en',en:'fr',fr:'ar'}[S.lang])}
 /* ===== day / night ===== */
 const SUN='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="#ffd23f" stroke="#e8920b" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" stroke="#e8920b" stroke-width="2" stroke-linecap="round"/></svg>';
@@ -982,10 +982,12 @@ async function cloudCall(name,payload){
 }
 function cloudSnapshot(){const out={};SAVE_FIELDS.forEach(k=>out[k]=S[k]);return out}
 function queueCloudSave(){
- if(!cloudReady||cloudBusy||cloudTimer)return;
+ if(!cloudReady||cloudTimer)return;
+ if(cloudTimer)clearTimeout(cloudTimer);
  cloudTimer=setTimeout(async()=>{
   cloudTimer=null;
-  if(!cloudReady||cloudBusy)return;
+  if(!cloudReady)return;
+  if(cloudBusy){queueCloudSave();return}
   const snapshot=cloudSnapshot(),encoded=JSON.stringify(snapshot);
   if(encoded===cloudLastPayload)return;
   cloudBusy=true;
@@ -993,13 +995,20 @@ function queueCloudSave(){
    const result=await cloudCall('game-save',{action:'save',initData:window.Telegram.WebApp.initData,save:snapshot});
    if(Number(result.referralGoldAdded)>0&&result.save&&Number.isFinite(Number(result.save.coins))){
     S.coins=Number(result.save.coins);
-    cloudLastPayload=JSON.stringify(cloudSnapshot());
-    save();rTop();
+    rTop();
     if(S.tab==='referrals')renderReferral();
-   }else cloudLastPayload=encoded;
+   }
+   cloudLastPayload=encoded;
+   try{
+    const pending=JSON.parse(localStorage.getItem('honey-kingdom-pending-collect-v1')||'null');
+    if(pending&&Number(pending.honey)===Number(snapshot.honey)&&JSON.stringify(pending.last)===JSON.stringify(snapshot.last)&&JSON.stringify(pending.stat)===JSON.stringify(snapshot.stat))localStorage.removeItem('honey-kingdom-pending-collect-v1');
+   }catch(e){}
   }
   catch(error){console.warn('Honey Kingdom cloud save failed:',error)}
-  finally{cloudBusy=false}
+  finally{
+   cloudBusy=false;
+   if(JSON.stringify(cloudSnapshot())!==encoded)queueCloudSave();
+  }
  },900);
 }
 async function cloudInit(){
@@ -1010,12 +1019,19 @@ async function cloudInit(){
   const auth=await cloudCall('telegram-auth',{initData:tg.initData});
   if(!auth.player||!auth.player.id)throw new Error('Telegram player registration failed');
   telegramPlayer=auth.player;
+  let pendingCollect=null;
+  try{pendingCollect=JSON.parse(localStorage.getItem('honey-kingdom-pending-collect-v1')||'null')}catch(e){}
   const remote=await cloudCall('game-save',{action:'load',initData:tg.initData});
   const remoteSave=remote.save&&typeof remote.save==='object'&&!Array.isArray(remote.save)&&Object.keys(remote.save).length?remote.save:null;
   if(remoteSave){
-   // Telegram cloud save is authoritative for this account; periodic local timestamps
-   // must not override server-side task resets.
+   // Telegram cloud save is authoritative for account state, except a locally confirmed
+   // honey collection that has not yet been acknowledged by the cloud.
    SAVE_FIELDS.forEach(k=>{if(Object.prototype.hasOwnProperty.call(remoteSave,k))S[k]=remoteSave[k]});
+  }
+  if(pendingCollect&&Number.isFinite(Number(pendingCollect.honey))){
+   S.honey=Number(pendingCollect.honey);
+   if(pendingCollect.last&&typeof pendingCollect.last==='object')S.last=pendingCollect.last;
+   if(pendingCollect.stat&&typeof pendingCollect.stat==='object')S.stat=pendingCollect.stat;
   }
   normalizeCoreState();
   cloudLastPayload=JSON.stringify(remoteSave||{});
