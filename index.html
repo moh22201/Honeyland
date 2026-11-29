@@ -1006,9 +1006,8 @@ try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(d&&d.v==1)SAVE
 const AWAY=S.seen?Date.now()-S.seen:0;let storageOK=false;try{localStorage.setItem(SAVE_KEY+'-t','1');localStorage.removeItem(SAVE_KEY+'-t');storageOK=true}catch(e){}
 setInterval(save,2000);addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 function resetGame(b){if(!b.dataset.c){b.dataset.c=1;b.textContent=T('اضغط مرة أخرى للتأكيد');return}resetting=true;try{localStorage.removeItem(SAVE_KEY)}catch(e){}location.reload()}
-applyTheme();applyLang();rTop();go('home');
-cloudInit();
-setTimeout(()=>{const e=$('#splash');if(e){e.classList.add('out');setTimeout(()=>e.remove(),500)}},4500); // 5 s splash
+setTimeout(()=>{const e=$('#splash');if(e){e.classList.add('out');setTimeout(()=>e.remove(),500)}},3000); // Keep the welcome screen, then reveal the game after 3 seconds.
+try{applyTheme();applyLang();rTop();go('home');cloudInit()}catch(error){console.error('Honey Kingdom startup failed:',error);const home=$('#s-home');if(home)home.innerHTML='<div style="padding:24px;text-align:center;font-weight:800">تعذر تشغيل اللعبة. أعد فتحها من البوت.</div>'}
 setTimeout(()=>{if(AWAY>60000){let a=0;[1,2,3,4,5,6].forEach(i=>{const q=prod(i);if(q)a+=q.amt});if(a>0)toast('أهلًا بعودتك! تراكم '+fmt(a)+' عسل أثناء غيابك')}},5300);
 </script>
 </body>
