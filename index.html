@@ -476,7 +476,7 @@ async function redeemPromo(){
  try{
   const r=await Backend.redeemPromo(c);
   S.promo.n++;S.promo.used.push(c);
-  S.coins=r.gold;
+  S.coins+=r.reward;
   logTx('كود برومو',r.reward,'coin');
   save();rTop();rTasks();showReward(r.reward,'coin');
  }catch(error){
