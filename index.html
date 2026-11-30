@@ -346,7 +346,14 @@ const Backend={
   if(!action)throw new Error('Unsupported verification task');
   return cloudCall('economy',{action,initData:window.Telegram?.WebApp?.initData||''});
  },
- async redeemPromo(code){return {valid:CONFIG.promo.devCodes.includes(code)}}
+ async redeemPromo(code){
+  const initData=window.Telegram?.WebApp?.initData||'';
+  if(!cloudReady||!telegramPlayer||!initData)throw new Error('telegram_auth_required');
+  const result=await cloudCall('economy',{action:'redeem_promo_code',code,initData});
+  const reward=Number(result.reward),gold=Number(result.wallet?.gold);
+  if(result.ok!==true||!Number.isFinite(reward)||!Number.isFinite(gold))throw new Error('invalid_promo_response');
+  return {valid:true,code:result.code||code,reward,gold};
+ }
 };
 /* ===== STATE ===== */
 const H=3600e3,S={honey:0,coins:1000,owned:{1:0,2:0,3:0,4:0,5:0,6:0},last:{},sel:1,tab:'home',
@@ -459,10 +466,30 @@ function promoLeft(){const t=new Date().toDateString(),P=S.promo;if(P.day!=t){P.
 function promoChan(){const u=CONFIG.promo.channel;if(!u)return toast('رابط تيليجرام غير مضبوط بعد');window.open(u,'_blank')}
 function promoHTML(){const left=promoLeft();
  return `<div class="card"><div class="task"><div class="ic" style="background:#fff3c4">${coin}</div><div style="flex:1"><h3 style="font-size:16px">كود برومو</h3><div style="font-size:12px">احصل على الكود من قناة الأكواد · من ${CONFIG.promo.min} إلى ${CONFIG.promo.max} ذهب</div></div></div><div class="inp" style="margin-top:10px"><input id="pc" placeholder="PROMO CODE" autocomplete="off" autocapitalize="characters" ${left<=0?'disabled':''}><button class="paste" onclick="redeemPromo()">تفعيل</button></div><div class="cts" style="margin:6px 0;direction:inherit">الأكواد المستخدمة اليوم: ${CONFIG.promo.perDay-left} / ${CONFIG.promo.perDay}</div><button class="btn o" style="width:100%" onclick="promoChan()">قناة الأكواد</button></div>`}
-async function redeemPromo(){const c=($('#pc').value||'').trim().toUpperCase();if(!c)return toast('أدخل كود البرومو');
- if(promoLeft()<=0)return toast('وصلت للحد اليومي — عد غدًا');if(S.promo.used.includes(c))return toast('تم استخدام هذا الكود من قبل');
- const r=await Backend.redeemPromo(c);if(!r.valid)return toast('كود غير صالح');
- const P=CONFIG.promo,g=P.min+Math.floor(Math.random()*(P.max-P.min+1));S.promo.n++;S.promo.used.push(c);S.coins+=g;logTx('كود برومو',g,'coin');rTop();rTasks();showReward(g,'coin')}
+async function redeemPromo(){
+ const c=($('#pc').value||'').trim().toUpperCase();
+ if(!c)return toast('أدخل كود البرومو');
+ if(promoLeft()<=0)return toast('وصلت للحد اليومي — عد غدًا');
+ if(S.promo.used.includes(c))return toast('تم استخدام هذا الكود من قبل');
+ const button=$('#pc')?.nextElementSibling;
+ if(button)button.disabled=true;
+ try{
+  const r=await Backend.redeemPromo(c);
+  S.promo.n++;S.promo.used.push(c);
+  S.coins=r.gold;
+  logTx('كود برومو',r.reward,'coin');
+  save();rTop();rTasks();showReward(r.reward,'coin');
+ }catch(error){
+  const reason=String(error?.message||'');
+  const message=reason.includes('promo_code_invalid')?'كود غير صالح أو منتهي الصلاحية'
+   :reason.includes('promo_code_exhausted')?'انتهت جميع استخدامات هذا الكود'
+   :reason.includes('promo_code_already_used')?'سبق لك استخدام هذا الكود'
+   :reason.includes('telegram_auth_required')?'افتح اللعبة من Telegram ثم أعد المحاولة'
+   :reason.includes('wallet_not_found')?'تعذر العثور على محفظة اللاعب'
+   :'تعذر تفعيل الكود حالياً. حاول مرة أخرى';
+  toast(message);
+ }finally{if(button)button.disabled=false}
+}
 function taskCard(ic,title,rw,body){return `<div class="card"><div class="task"><div class="ic" style="background:${ic}">${coin}</div><div style="flex:1"><h3 style="font-size:16px">${title}</h3><div style="font-size:12px">المكافأة: ${fmt(rw)} عملة ذهبية · مرة واحدة</div></div></div>${body}</div>`}
 function depTaskHTML(){const d=firstDepositServerClaimed;return taskCard('#e3f4ff','أول إيداع',CONFIG.firstDeposit.reward,d?'<div class="done" style="text-align:center;margin-top:8px">تم استلام المكافأة</div>':(S.deposited||S.done.firstDep)?`<button class="btn m" style="width:100%;margin-top:10px" onclick="claimDep()">استلام المكافأة${CONFIG.adsEnabled?' · مشاهدة إعلان':''}</button>`:`<button class="btn o" style="width:100%;margin-top:10px" onclick="S.wsub='dep';go('wallet')">إيداع</button>`)}
 async function claimDep(){
